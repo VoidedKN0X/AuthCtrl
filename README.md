@@ -1,0 +1,192 @@
+# AuthCtrl
+
+**An offline two-factor authenticator: your sign-in codes in an encrypted vault that never leaves your phone.**
+
+[![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/AuthCtrl?label=download)](https://github.com/VoidedKN0X/AuthCtrl/releases/latest) ![Android 15+](https://img.shields.io/badge/Android-15%2B-3DDC84?logo=android&logoColor=white) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE) ![Telemetry-free](https://img.shields.io/badge/telemetry-none-brightgreen) ![Offline](https://img.shields.io/badge/internet-none-brightgreen) [![Sponsor](https://img.shields.io/badge/sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/VoidedKN0X)
+
+AuthCtrl makes the six-digit codes websites ask for when you sign in with two-factor authentication (2FA). Scan the QR code a site shows, and AuthCtrl keeps the account in a vault encrypted with your password, with optional fingerprint unlock. It has no internet permission at all, backs up to a folder you choose, and reads and writes the same vault format as [Aegis](https://github.com/beemdevelopment/Aegis), so you can move between the two whenever you like.
+
+Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/AuthCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
+
+## Features
+
+- **Works fully offline.** AuthCtrl doesn't have the internet permission and never goes online. Your secrets stay on the phone, encrypted
+- **Every common code type:** TOTP (time-based; SHA-1, SHA-256 or SHA-512, 6 to 8 digits, any period), HOTP (counter-based, with a button for the next code), Steam Guard, Yandex Key and mOTP
+- **The code list:** service, account, the current code with a countdown ring, tap to copy. Search, groups, favourites on top, five sort orders (or your own order, with Move up and Move down). Optional: **tap to reveal** (codes show as dots until tapped), **show the next code**, codes split in two (`123 456`)
+- **Copying is careful:** copied codes are marked as sensitive, so Android hides them in clipboard previews, and they're cleared from the clipboard after 30 seconds (or the time you choose)
+- **Add accounts** by scanning a QR code with the camera, from a screenshot or photo, by typing the secret in, or by tapping an `otpauth://` link. Every scanned account is shown for you to check before it's saved
+- **Import** from **Aegis** (plain and encrypted), **2FAS** (`.2fas`, plain and encrypted), **andOTP** (plain and encrypted backups) and **Google Authenticator** (its "Transfer accounts" QR codes), plus text files with `otpauth://` links. Accounts you already have start unticked
+- **Encrypted vault:** AES-256-GCM, unlocked with your password and optionally your fingerprint. Details under [Security](#security)
+- **Automatic encrypted backups** to a folder you pick: after every change or once a day, keeping the last 10 (or 3 to 50). Each backup is a complete vault in the Aegis format
+- **Export** an encrypted file, or (after a clear warning and your password) a plain file or a list of `otpauth://` links. **Show as QR code** moves one account, or all of them, to another phone
+- **Edit and delete:** service, account, secret, type and settings, groups, favourite and a note. Delete means deleted: there is no bin
+- **Pictures:** each account gets its first letter on a coloured tile; PNG and JPEG pictures that come with an Aegis import are shown and kept
+- **English, Dutch, French and German**, following your phone's language
+- **Ctrl Tonal look**, shared by every Ctrl app: dark and light, following your phone's dark theme setting, one accent colour per app (or your wallpaper's) and your phone's own font
+
+## Requirements
+
+- Android 15 or newer, on a 64-bit ARM phone (nearly every phone from the last several years)
+- **Google-free and de-Googled:** no Google Play services, Firebase, ML Kit or other Google libraries, and the app never contacts Google. QR codes are read on the phone by the open-source [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) decoder. It works the same on de-Googled phones (GrapheneOS, CalyxOS, /e/OS, LineageOS without Google apps). The only library with a Google name in the app is `com.google.guava:listenablefuture`, a single Java interface the camera library (CameraX) is written against; it contains no code that runs and nothing from Google's services.
+
+## Install
+
+1. Open the [latest release](https://github.com/VoidedKN0X/AuthCtrl/releases/latest) on your phone, scroll down to **Assets** and tap the file that ends in `.apk` (for example `AuthCtrl-v0.1.0.apk`). The "Source code" zip and tar.gz files are not the app; you don't need them.
+2. Open it on your phone. Android may ask you to allow installing apps from your browser or file manager.
+3. Updates install over the old version. Your vault and settings are kept.
+
+**Automatic updates:** on your phone, tap one of the buttons above.
+
+- **Obtainium:** install [Obtainium](https://github.com/ImranR98/Obtainium) first. The button adds AuthCtrl and installs every new release for you.
+- **F-Droid:** adds the [CtrlF-Droid repo](https://voidedkn0x.github.io/CtrlF-Droid/) to F-Droid, Droid-ify or Neo Store, with every Ctrl app and automatic updates.
+
+If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X/AuthCtrl` in Obtainium by hand.
+
+## Getting started
+
+1. **Choose a password** of at least 8 characters, and turn on fingerprint unlock if you like. **Write the password down somewhere safe: it can't be recovered.**
+2. **Moving from another app?** On the **Vault** tab, tap **Import from a file** and pick the export of Aegis, 2FAS or andOTP, or **Scan a Google Authenticator export**.
+3. **Adding an account:** tap **+** on the Codes tab, scan the QR code the website shows, check the name and tap **Add account**. Then type the code AuthCtrl shows into the website to finish turning on 2FA there.
+4. **Set up backups:** on the Vault tab, tap **Backup folder** and pick a folder (ideally one that is itself backed up or synced). AuthCtrl writes an encrypted backup there after every change.
+
+Touch and hold an account for copy, edit, favourite, move, QR code and delete. Settings and About are behind your profile picture at the top right of every tab.
+
+**Moving from Aegis:** import its export (plain or encrypted) on the Vault tab. **Going back to Aegis:** in Aegis, import an AuthCtrl backup or export as an "Aegis" file; it opens with your AuthCtrl password.
+
+## Security
+
+- **The vault is always encrypted** with AES-256-GCM under a random 256-bit master key. The master key is stored only wrapped ("slots", as in Aegis and LUKS): once by a key made from your password with **scrypt** (N = 2^15, r = 8, p = 1, a random 256-bit salt; the same parameters as Aegis), and, if you turn it on, once by a key in the phone's secure hardware (Android Keystore) that only works right after a **strong biometric** match and stops working when a fingerprint is added to the phone.
+- **Locked means locked:** while AuthCtrl is locked, the master key and your accounts are wiped from memory. Nothing of the app is shown behind the lock screen.
+- **Lock again:** after 1 minute away by default (or as soon as you leave, after 5 or 15 minutes, 1 hour, or only on restart), and whenever the screen turns off (a setting, on by default).
+- **Password reminder:** every two weeks by default (or weekly, monthly, never) the lock screen asks for your password instead of the fingerprint, so you don't forget it.
+- **Wrong passwords:** after 5 tries you wait 30 seconds, doubling up to 15 minutes. Restarting the app or the phone, or changing the clock, doesn't skip the wait.
+- **Forgot your password?** It can't be recovered, by anyone. The lock screen offers to delete the vault and start again, after confirming with your phone's screen lock. Your backups stay in their folder but need the old password too.
+- **Showing secrets** (an account as a QR code, a plain export) asks for your password or fingerprint again. QR codes and the lock screen are always kept out of screenshots and the recent-apps view.
+- **Hide in screenshots** and **Hide in recent apps** are off by default, as in every Ctrl app; turn them on under **Settings > Privacy and security** to keep your codes out of screenshots and the recent-apps view as well.
+
+## Is it safe to install?
+
+- **Open source.** All of AuthCtrl's code is in this repo, under the GPL-3.0 licence. Anyone can read it. The code generation, scrypt, the vault format and every importer are covered by unit tests (RFC 4226, 6238 and 7914 test vectors and sample files from the Aegis project) that run on every build.
+- **Built by GitHub, not on a personal computer.** Every release on the Releases page is built by [the build workflow](.github/workflows/build.yml) on GitHub Actions, straight from the code in this repo. Each build also checks that the app has no network permission and no Google libraries. The signing key is kept away from the build: one job builds the APK without any secrets, and a separate job that runs no code from this repo signs it and checks the signature against the fingerprint below.
+- **Always signed with the same key.** Android refuses to install an update signed with a different key over AuthCtrl, and the CtrlF-Droid repo only accepts APKs signed with this key. The SHA-256 fingerprint of AuthCtrl's signing certificate is:
+
+  ```
+  95:EA:1E:8B:DB:EC:EE:FF:C4:88:1C:AB:37:9E:1B:86:8A:44:F3:78:71:E6:16:7C:7B:58:E1:AD:73:B1:13:F3
+  ```
+
+  Advanced users can check it with [AppVerifier](https://github.com/soupslurpr/AppVerifier).
+
+**Check a download.** Every release is built and published by GitHub Actions, never on a personal computer:
+
+- The release notes end with the APK's **SHA-256** checksum. Compare it with `sha256sum AuthCtrl-vX.Y.Z.apk` (or `Get-FileHash` on Windows).
+- Each release APK has a signed **build provenance attestation**. With the [GitHub CLI](https://cli.github.com/), `gh attestation verify AuthCtrl-vX.Y.Z.apk -R VoidedKN0X/AuthCtrl` proves it was built by this repo's workflow from the tagged commit.
+- The signing-certificate fingerprint above stays the same for every release.
+
+**Permissions.** AuthCtrl has **no internet permission** (and no network-state permission): it can't go online at all.
+
+| Permission | What AuthCtrl uses it for |
+| --- | --- |
+| Camera | Scanning QR codes, only while the scanner is open. Frames stay in memory and are never saved. Asked for the first time you scan. |
+| Use biometric hardware | Optional fingerprint unlock of the vault. |
+| App-internal broadcasts (`com.vknxworks.authctrl.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) | Added by AndroidX so that only AuthCtrl itself can send to its own internal receivers. It isn't something you grant and gives no access to anything. |
+| Hide other apps' floating windows | While the lock screen or a confirmation is showing, other apps' floating windows are hidden over it. No prompt. |
+
+No storage permission: files and the backup folder are picked with Android's own file picker, which gives AuthCtrl only what you pick. No contacts, phone, location or notification permission.
+
+## Privacy
+
+**Telemetry-free.** AuthCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It has **no internet permission**, works fully offline and never connects to the internet.
+
+- Your accounts stay in the encrypted vault on the phone. AuthCtrl is left out of Android's cloud backup and its phone-to-phone transfer: use its own encrypted backups instead.
+- Website pictures (icons) are never downloaded; accounts get a letter tile unless an Aegis import brought a picture along.
+- The Support, Report a bug, Source code and Licence links on the You page open in your browser, only when you tap them.
+
+## Not (yet) in AuthCtrl
+
+- **Icon packs** (Aegis's icon pack ZIP files) aren't supported: most icons in them are SVG, which Android can't draw without an extra library. Letter tiles instead.
+- **Drag-and-drop reordering:** use Move up / Move down in an account's menu.
+- **Widgets and Quick Settings tiles:** none, on purpose (every Ctrl app dropped them).
+- **Importing from other apps** (FreeOTP, Authy, Bitwarden, Proton Authenticator, Ente and so on): only formats with sample files to test against were added. Many of these apps can export to Aegis's format or to `otpauth://` links, which AuthCtrl reads.
+- Groups and tags from 2FAS and andOTP files aren't carried over (Aegis groups are).
+
+## How AuthCtrl is made
+
+AuthCtrl is a one-person project by VoidedKN0X (VKNXWorks). Much of the code is written with the help of AI (Claude, by Anthropic). I decide what the app does, review the changes and use the app myself. Every change is listed in the [changelog](CHANGELOG.md), and you can read every line of code here. The vault format and the code algorithms follow Aegis's documentation and its GPL-3.0 source; AuthCtrl's code is its own.
+
+## Build from source
+
+You need [Android Studio](https://developer.android.com/studio), or JDK 17 and the Android SDK.
+
+1. Clone the repo:
+   ```bash
+   git clone https://github.com/VoidedKN0X/AuthCtrl.git
+   cd AuthCtrl
+   ```
+2. Build the app and run the tests:
+   ```bash
+   ./gradlew assembleDebug testDebugUnitTest
+   ```
+   On Windows, use `gradlew.bat assembleDebug testDebugUnitTest`.
+3. The APK is in `app/build/outputs/apk/debug/`. Copy it to your phone and install it.
+
+Or open the folder in Android Studio and press **Run** with your phone connected.
+
+**Dependency verification.** Every library and build plugin download is checked against the sha256 checksums in `gradle/verification-metadata.xml`, and the build fails on any mismatch. When you change a dependency, a plugin or the Gradle version, run the **Dependency verification metadata** workflow (Actions tab, *Run workflow*), check the diff of the file it prints and commit it in the same push.
+
+## Support the project
+
+AuthCtrl is free and open source. If it's useful to you, you can support development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). In the app, tap your profile picture: **About** at the bottom of the You page has **Support AuthCtrl** and **Report a bug**, which opens the [issue tracker](https://github.com/VoidedKN0X/AuthCtrl/issues). Please report bugs and ideas with the [bug report and feature request forms](https://github.com/VoidedKN0X/AuthCtrl/issues/new/choose). Starring the repo helps too.
+
+Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
+
+## The Ctrl series
+
+Native Android apps for self-hosted services and everyday tools, all with the same design.
+
+| App | What it's for |
+| --- | --- |
+| [AdCtrl](https://github.com/VoidedKN0X/AdCtrl) | Control your AdGuard Home DNS server |
+| [ArrCtrl](https://github.com/VoidedKN0X/ArrCtrl) | Radarr, Sonarr, Prowlarr, Bazarr, qBittorrent, autobrr and Cleanuparr in one app |
+| **AuthCtrl** (this app) | Offline two-factor authenticator with an encrypted vault |
+| [BeamCtrl](https://github.com/VoidedKN0X/BeamCtrl) | TV remote for phones with an IR blaster |
+| [CallCtrl](https://github.com/VoidedKN0X/CallCtrl) | Phone app: dialer, call history and in-call screen |
+| [CameraCtrl](https://github.com/VoidedKN0X/CameraCtrl) | Private camera with RAW (DNG) on every lens |
+| [ChatCtrl](https://github.com/VoidedKN0X/ChatCtrl) | Matrix chat client for matrix.org and self-hosted Synapse |
+| [ClockCtrl](https://github.com/VoidedKN0X/ClockCtrl) | Alarms, timers, stopwatch and world clock |
+| [ContactCtrl](https://github.com/VoidedKN0X/ContactCtrl) | Contacts: browse, edit, import and export |
+| [CraftyCtrl](https://github.com/VoidedKN0X/CraftyCtrl) | Manage Minecraft servers on Crafty Controller |
+| [DateCtrl](https://github.com/VoidedKN0X/DateCtrl) | Calendar for the calendars on your phone and your accounts |
+| [DiagCtrl](https://github.com/VoidedKN0X/DiagCtrl) | Offline phone tests and reports |
+| [FilesCtrl](https://github.com/VoidedKN0X/FilesCtrl) | File manager with NFS, SMB, SFTP, FTP and WebDAV |
+| [FrigateCtrl](https://github.com/VoidedKN0X/FrigateCtrl) | Watch and review your Frigate NVR cameras |
+| [GalleryCtrl](https://github.com/VoidedKN0X/GalleryCtrl) | Private, offline gallery with an encrypted vault |
+| [ImmichCtrl](https://github.com/VoidedKN0X/ImmichCtrl) | Photos and backup for your Immich server |
+| [JellyCtrl](https://github.com/VoidedKN0X/JellyCtrl) | Movies, shows, music and Live TV from Jellyfin |
+| [LijnCtrl](https://github.com/VoidedKN0X/LijnCtrl) | Live De Lijn bus and tram departures |
+| [LumenCtrl](https://github.com/VoidedKN0X/LumenCtrl) | Private, offline photo and video editor |
+| [MailCtrl](https://github.com/VoidedKN0X/MailCtrl) | Email for Gmail and Proton Mail |
+| [MapsCtrl](https://github.com/VoidedKN0X/MapsCtrl) | Private, offline maps and navigation |
+| [MemoCtrl](https://github.com/VoidedKN0X/MemoCtrl) | Notes on your Memos server |
+| [NaviCtrl](https://github.com/VoidedKN0X/NaviCtrl) | Music player for Navidrome servers |
+| [PaperCtrl](https://github.com/VoidedKN0X/PaperCtrl) | Scan and browse documents on Paperless-ngx |
+| [PrintCtrl](https://github.com/VoidedKN0X/PrintCtrl) | Bambu Lab printers through Bambuddy, and Spoolman spools |
+| [ProxCtrl](https://github.com/VoidedKN0X/ProxCtrl) | Manage your Proxmox VE server |
+| [RecorderCtrl](https://github.com/VoidedKN0X/RecorderCtrl) | Private, offline voice recorder |
+| [RideCtrl](https://github.com/VoidedKN0X/RideCtrl) | Offline maintenance, fuel and mod log for your vehicles |
+| [SeerrCtrl](https://github.com/VoidedKN0X/SeerrCtrl) | Request movies and shows on Seerr / Jellyseerr |
+| [ShutterCtrl](https://github.com/VoidedKN0X/ShutterCtrl) | Remote control and photo transfer for Canon cameras |
+| [SoundCtrl](https://github.com/VoidedKN0X/SoundCtrl) | JBL headphones and speakers, without the account |
+| [SumCtrl](https://github.com/VoidedKN0X/SumCtrl) | Offline calculator, unit converter and work tools |
+| [SynapseCtrl](https://github.com/VoidedKN0X/SynapseCtrl) | Administer your Matrix Synapse server |
+| [TalkCtrl](https://github.com/VoidedKN0X/TalkCtrl) | Cardo intercom settings, radio and updates |
+| [TapoCtrl](https://github.com/VoidedKN0X/TapoCtrl) | Tapo plugs and bulbs on your home network |
+| [TextCtrl](https://github.com/VoidedKN0X/TextCtrl) | Private SMS and MMS messaging |
+| [TrueCtrl](https://github.com/VoidedKN0X/TrueCtrl) | Monitor and manage your TrueNAS server |
+| [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | Keep the screen awake, per app or while charging |
+| [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | Manage your OpenWrt router |
+
+## License
+
+AuthCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VKNXWorks
