@@ -4,9 +4,9 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## Unreleased
+## v0.2.0 (2026-12-14)
 
-Built and checked by CI only: nothing here has been run on a phone yet. The new importers, the Argon2id and BLAKE2b code, the icon pack reader and the Google Authenticator export are covered by unit tests against real export files and the RFC test vectors.
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
 
 ### New
 - **Icon packs.** Vault tab > Icon packs > Add an icon pack: pick a ZIP file in Aegis's icon pack format (for example the aegis-icons pack, downloaded in your browser; AuthCtrl itself still never goes online). Installed packs are listed with their number of icons and can be removed. SVG, PNG and JPEG icons are supported; SVG icons are drawn by the AndroidSVG library.
