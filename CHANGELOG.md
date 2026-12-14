@@ -4,7 +4,7 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## Unreleased
+## v0.1.1 (2026-12-14)
 
 ### Changed
 - **Hide in screenshots is now on by default.** Codes no longer show up in screenshots, screen recordings or the recent-apps preview unless you switch it off under Settings > Privacy and security. This is different from the other Ctrl apps on purpose: an authenticator's screen is a secret. If you already installed 0.1.0 and changed any setting, your saved choice (off) stays; switch it on yourself once.
