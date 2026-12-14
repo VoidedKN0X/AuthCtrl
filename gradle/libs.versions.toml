@@ -15,6 +15,7 @@ junit = "4.13.2"
 camerax = "1.4.2"
 zxingCpp = "2.3.0"
 qrcodegen = "1.8.0"
+androidsvg = "1.4"
 
 [libraries]
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
@@ -40,6 +41,8 @@ camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" 
 zxing-cpp = { module = "io.github.zxing-cpp:android", version.ref = "zxingCpp" }
 # Drawing QR codes to move entries to another phone (Project Nayuki, MIT).
 qrcodegen = { module = "io.nayuki:qrcodegen", version.ref = "qrcodegen" }
+# Drawing SVG icons from icon packs (AndroidSVG by Cave Rock Software, Apache-2.0, no dependencies).
+androidsvg = { module = "com.caverock:androidsvg-aar", version.ref = "androidsvg" }
 # Unit tests only (never in the APK).
 junit = { module = "junit:junit", version.ref = "junit" }
 

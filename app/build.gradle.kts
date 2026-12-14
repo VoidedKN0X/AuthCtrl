@@ -141,6 +141,7 @@ dependencies {
     implementation(libs.camera.view)
     implementation(libs.zxing.cpp)
     implementation(libs.qrcodegen)
+    implementation(libs.androidsvg)
 
     testImplementation(libs.junit)
 }
