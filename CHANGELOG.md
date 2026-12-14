@@ -35,7 +35,7 @@ Built and checked by CI only: nothing here has been run on a phone yet. The new 
 - **Automatic backups are checked:** after writing a backup AuthCtrl reads it back; it must be exactly what was written and open with the vault's key. A backup that doesn't is deleted again and shown as failed, so the older backups are kept.
 - Account pictures are now drawn off the main thread and kept in a small memory cache that is emptied when AuthCtrl locks. SVG pictures (from Aegis or icon packs) are now shown instead of the letter tile.
 - Added the AndroidSVG library (Cave Rock Software, Apache-2.0, no other dependencies, not from Google) to draw SVG icons. CI still checks that the APK has no Google library and no internet permission.
-- README: a Credits section about Aegis (AuthCtrl is independent of Aegis and not endorsed by it; it reads and writes Aegis's documented vault format and uses Aegis's code as a reference), and where the importer test files come from.
+- README: the feature list, import list and "Not (yet) in AuthCtrl" are brought up to date, and a new Credits section about Aegis (AuthCtrl is independent of Aegis and not endorsed by it; it reads and writes Aegis's documented vault format and uses Aegis's code as a reference), and where the importer test files come from.
 
 ### Security
 - Icon packs are checked before anything is unpacked: at most 64 MB, 20 000 files and 10 000 icons, 512 KB per icon and 128 MB in all; only the files `pack.json` lists are unpacked, and never outside the pack's own folder (paths with `..`, absolute paths and backslashes are refused). PNG and JPEG files must really be PNG or JPEG.

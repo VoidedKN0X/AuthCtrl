@@ -14,15 +14,16 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 - **Works fully offline.** AuthCtrl doesn't have the internet permission and never goes online. Your secrets stay on the phone, encrypted
 - **Every common code type:** TOTP (time-based; SHA-1, SHA-256 or SHA-512, 6 to 8 digits, any period), HOTP (counter-based, with a button for the next code), Steam Guard, Yandex Key and mOTP
-- **The code list:** service, account, the current code with a countdown ring, tap to copy. Search, groups, favourites on top, five sort orders (or your own order, with Move up and Move down). Optional: **tap to reveal** (codes show as dots until tapped), **show the next code**, codes split in two (`123 456`)
+- **The code list:** service, account, the current code with a countdown ring, tap to copy (or double-tap, or only from the menu). Search (service, account, note or group), groups (and a "No group" filter), favourites on top, seven sort orders including **most used** and **recently used**, or your own order: **drag to reorder**, or Move up and Move down. Optional: **tap to reveal** (codes show as dots until tapped, for 10 seconds to 2 minutes), **show the next code**, codes split in two (`123 456`), **highlight** the tapped account, **pause** the tapped code, **leave after copying**
 - **Copying is careful:** copied codes are marked as sensitive, so Android hides them in clipboard previews, and they're cleared from the clipboard after 30 seconds (or the time you choose)
 - **Add accounts** by scanning a QR code with the camera, from a screenshot or photo, by typing the secret in, or by tapping an `otpauth://` link. Every scanned account is shown for you to check before it's saved
-- **Import** from **Aegis** (plain and encrypted), **2FAS** (`.2fas`, plain and encrypted), **andOTP** (plain and encrypted backups) and **Google Authenticator** (its "Transfer accounts" QR codes), plus text files with `otpauth://` links. Accounts you already have start unticked
+- **Import** from **Aegis** (plain and encrypted), **2FAS** (`.2fas`, plain and encrypted, with its groups), **andOTP** (plain and encrypted, tags become groups), **FreeOTP** (encrypted FreeOTP 2 backups and FreeOTP 1's `tokens.xml`), **FreeOTP+**, **Bitwarden** (unencrypted JSON or CSV; folders become groups), **Proton Authenticator** (plain and encrypted), **Stratum / Authenticator Pro** (plain and encrypted backups; categories become groups), **Ente Auth** (plain export; tags become groups) and **Google Authenticator** (its "Transfer accounts" QR codes), plus text files with `otpauth://` links. Accounts you already have start unticked
 - **Encrypted vault:** AES-256-GCM, unlocked with your password and optionally your fingerprint. Details under [Security](#security)
-- **Automatic encrypted backups** to a folder you pick: after every change or once a day, keeping the last 10 (or 3 to 50). Each backup is a complete vault in the Aegis format
-- **Export** an encrypted file, or (after a clear warning and your password) a plain file or a list of `otpauth://` links. **Show as QR code** moves one account, or all of them, to another phone
+- **Automatic encrypted backups** to a folder you pick: after every change or once a day, keeping the last 10 (or 3 to 50). Each backup is a complete vault in the Aegis format, read back and checked after it's written. **Check a backup** tells whether a backup file opens and what's in it, without importing. A reminder shows when backups are off and changes aren't backed up yet
+- **Export** an encrypted file, or (after a clear warning and your password) a plain file or a list of `otpauth://` links. **Show as QR code** moves one account, or all of them, to another phone. **Export to Google Authenticator** shows its transfer QR codes, 10 accounts per code
 - **Edit and delete:** service, account, secret, type and settings, groups, favourite and a note. Delete means deleted: there is no bin
-- **Pictures:** each account gets its first letter on a coloured tile; PNG and JPEG pictures that come with an Aegis import are shown and kept
+- **Pictures and icon packs:** add icon packs in Aegis's format (for example [aegis-icons](https://github.com/aegis-icons/aegis-icons), a ZIP file you download yourself) and AuthCtrl suggests a picture for each account by its service name; or pick a picture from your phone. Pictures are stored the way Aegis stores them, so they survive a trip to Aegis and back. Without a picture, an account shows its first letter on a coloured tile
+- **Clock warning:** a note when your phone doesn't set its time automatically, because codes depend on the exact time
 - **English, Dutch, French and German**, following your phone's language
 - **Ctrl Tonal look**, shared by every Ctrl app: dark and light, following your phone's dark theme setting, one accent colour per app (or your wallpaper's) and your phone's own font
 
@@ -47,11 +48,11 @@ If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X
 ## Getting started
 
 1. **Choose a password** of at least 8 characters, and turn on fingerprint unlock if you like. **Write the password down somewhere safe: it can't be recovered.**
-2. **Moving from another app?** On the **Vault** tab, tap **Import from a file** and pick the export of Aegis, 2FAS or andOTP, or **Scan a Google Authenticator export**.
+2. **Moving from another app?** On the **Vault** tab, tap **Import from a file** and pick the export of Aegis, 2FAS, andOTP, FreeOTP, FreeOTP+, Bitwarden, Proton Authenticator, Stratum or Ente Auth, or **Scan a Google Authenticator export**.
 3. **Adding an account:** tap **+** on the Codes tab, scan the QR code the website shows, check the name and tap **Add account**. Then type the code AuthCtrl shows into the website to finish turning on 2FA there.
 4. **Set up backups:** on the Vault tab, tap **Backup folder** and pick a folder (ideally one that is itself backed up or synced). AuthCtrl writes an encrypted backup there after every change.
 
-Touch and hold an account for copy, edit, favourite, move, QR code and delete. Settings and About are behind your profile picture at the top right of every tab.
+Touch and hold an account for copy, edit, favourite, move (or **Reorder by dragging**), reset usage count, QR code and delete. For pictures, add an icon pack on the Vault tab (**Icon packs**), then tap **Picture** on an account's edit screen. Settings and About are behind your profile picture at the top right of every tab.
 
 **Moving from Aegis:** import its export (plain or encrypted) on the Vault tab. **Going back to Aegis:** in Aegis, import an AuthCtrl backup or export as an "Aegis" file; it opens with your AuthCtrl password.
 
@@ -100,16 +101,26 @@ No storage permission: files and the backup folder are picked with Android's own
 **Telemetry-free.** AuthCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It has **no internet permission**, works fully offline and never connects to the internet.
 
 - Your accounts stay in the encrypted vault on the phone. AuthCtrl is left out of Android's cloud backup and its phone-to-phone transfer: use its own encrypted backups instead.
-- Website pictures (icons) are never downloaded; accounts get a letter tile unless an Aegis import brought a picture along.
+- Website pictures (icons) are never downloaded by AuthCtrl: they come from icon packs you add yourself, pictures you pick, or an Aegis import. Icon packs are checked before they're unpacked (sizes, number of files, no paths outside the pack's folder), and SVG icons are only drawn when they have no scripts and no links to anything outside the file.
+- Usage counts for the "most used" and "recently used" orders stay in AuthCtrl's private storage (account IDs and numbers only), like Aegis keeps them; they're not in backups.
 - The Support, Report a bug, Source code and Licence links on the You page open in your browser, only when you tap them.
 
 ## Not (yet) in AuthCtrl
 
-- **Icon packs** (Aegis's icon pack ZIP files) aren't supported: most icons in them are SVG, which Android can't draw without an extra library. Letter tiles instead.
-- **Drag-and-drop reordering:** use Move up / Move down in an account's menu.
 - **Widgets and Quick Settings tiles:** none, on purpose (every Ctrl app dropped them).
-- **Importing from other apps** (FreeOTP, Authy, Bitwarden, Proton Authenticator, Ente and so on): only formats with sample files to test against were added. Many of these apps can export to Aegis's format or to `otpauth://` links, which AuthCtrl reads.
-- Groups and tags from 2FAS and andOTP files aren't carried over (Aegis groups are).
+- **Autofill, cloud sync or anything online:** AuthCtrl has no internet permission and keeps it that way.
+- **Importers without test files:** Authy, Microsoft Authenticator, Duo, Battle.net, Steam, TOTP Authenticator, WinAuth, Authenticator Plus and app databases that need root aren't supported; password-protected Bitwarden exports and encrypted Ente Auth exports aren't either. Most apps can export to Aegis's format or to `otpauth://` links, which AuthCtrl reads.
+- From Aegis: multi-select actions (several accounts at once), the compact and tile list views, the panic trigger, and the PIN keyboard aren't in AuthCtrl.
+
+## Credits
+
+AuthCtrl is an independent app by VKNXWorks. It is **not affiliated with or endorsed by Aegis Authenticator or Beem Development**. "Aegis" is their name; AuthCtrl doesn't use Aegis's logo or icons, and no icon pack is included in the app.
+
+- AuthCtrl reads and writes the [Aegis vault format](https://github.com/beemdevelopment/Aegis/blob/master/docs/vault.md) as documented by Aegis, for compatibility, and uses the same scrypt parameters for the vault password.
+- [Aegis](https://github.com/beemdevelopment/Aegis) (GPL-3.0, Copyright (C) Beem Development) was used as a reference for the file formats of the importers, the icon pack format and its matching rule, the icon hash, and how features behave. Where AuthCtrl's code follows Aegis's code closely (the importers, and the parser for FreeOTP 2 backups, which is ported from Aegis's), the source file says so in a header comment. AuthCtrl is GPL-3.0 as well.
+- The importer test files come from Aegis's and Stratum's test data (both GPL-3.0); see [the test files' README](app/src/test/resources/importers/README.md). [Stratum](https://github.com/stratumauth/app) was also the reference for Bitwarden folders and Stratum categories.
+- SVG icons are drawn by [AndroidSVG](https://github.com/BigBadaboom/androidsvg) (Apache-2.0); QR codes are read by [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache-2.0) and drawn by [Project Nayuki's QR code generator](https://github.com/nayuki/QR-Code-generator) (MIT).
+- Argon2id and BLAKE2b (for Proton Authenticator and Stratum's encrypted exports) are written from RFC 9106 and RFC 7693.
 
 ## How AuthCtrl is made
 

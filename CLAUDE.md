@@ -1,13 +1,13 @@
 # AuthCtrl
 
-Offline two-factor authenticator (TOTP, HOTP, Steam, Yandex, mOTP) in the VKNXWorks Ctrl series, made to replace Aegis. Kotlin, Jetpack Compose, Material 3, manual DI (`AppContainer`), DataStore for settings. The vault is one encrypted file in the **Aegis vault format** (`docs/vault.md` in the Aegis repo). CameraX + zxing-cpp scan QR codes; nayuki qrcodegen draws them.
+Offline two-factor authenticator (TOTP, HOTP, Steam, Yandex, mOTP) in the VKNXWorks Ctrl series, made to replace Aegis. Kotlin, Jetpack Compose, Material 3, manual DI (`AppContainer`), DataStore for settings. The vault is one encrypted file in the **Aegis vault format** (`docs/vault.md` in the Aegis repo). CameraX + zxing-cpp scan QR codes; nayuki qrcodegen draws them; AndroidSVG draws SVG icons.
 
 ## Layout
 
-- `core/`: plain Kotlin, no Android imports, all unit-tested. `Otp.kt` (code generation), `Codec.kt` (Base32, hex, Base64), `Json.kt` (small JSON reader/writer; org.json isn't available in JVM tests), `Scrypt.kt` (scrypt + PBKDF2/HMAC-SHA256), `AegisFormat.kt` (vault file, slots, contents), `OtpUri.kt` (otpauth links), `Migration.kt` (Google Authenticator transfer protobuf), `Importers.kt` (Aegis, 2FAS, andOTP, link lists), `Arrange.kt` (filter, sort, move, merge), `Model.kt`.
-- `data/vault/VaultStore.kt`: the vault file (`files/vault.json`), master key in memory only while unlocked, password and biometric slots, wrong-password wait, password reminder. `data/vault/Backups.kt`: SAF folder backups. `data/CodeClipboard.kt`, `data/settings/AppSettings.kt`.
+- `core/`: plain Kotlin, no Android imports, all unit-tested. `Otp.kt` (code generation), `Codec.kt` (Base32, hex, Base64), `Json.kt` (small JSON reader/writer; org.json isn't available in JVM tests), `Scrypt.kt` (scrypt + PBKDF2/HMAC-SHA256), `AegisFormat.kt` (vault file, slots, contents), `OtpUri.kt` (otpauth links), `Migration.kt` (Google Authenticator transfer protobuf, read and write), `Importers.kt` (format detection; Aegis, 2FAS with groups, andOTP with tags, link lists incl. Ente), `MoreImporters.kt` (FreeOTP 1/2, FreeOTP+, Bitwarden, Proton Authenticator, Stratum; ported in part from Aegis, see its header), `Argon2.kt` (Argon2id + BLAKE2b from the RFCs), `IconPacks.kt` (Aegis icon pack format, matching, safe unpacking, `SvgSafety`, Aegis's icon hash), `Arrange.kt` (filter, sort incl. usage orders, move, merge), `Model.kt`.
+- `data/vault/VaultStore.kt`: the vault file (`files/vault.json`), master key in memory only while unlocked, password and biometric slots, wrong-password wait, password reminder. `data/vault/Backups.kt`: SAF folder backups. `data/CodeClipboard.kt`, `data/settings/AppSettings.kt`, `data/UsageStore.kt` (copy counts and last-used times, SharedPreferences, like Aegis: not in the vault), `data/icons/IconPackStore.kt` (installed packs under `files/icons/<uuid>/<version>`).
 - `ui/lock/`: `AppLock` (state, timeouts, biometric prompts), `LockScreens.kt` (gate, set-up, lock screen, `PasswordField`, `ReauthDialog`), `ScreenGuard`.
-- `ui/codes/` (Codes tab), `ui/vault/` (Vault tab, groups), `ui/add/` (scan, image, file import, import preview), `ui/edit/`, `ui/transfer/` (QR codes), `ui/settings/` (You and Settings).
+- `ui/codes/` (Codes tab), `ui/vault/` (Vault tab, groups), `ui/add/` (scan, image, file import, import preview), `ui/edit/`, `ui/transfer/` (QR codes, Google Authenticator export), `ui/settings/` (You and Settings), `ui/icons/` (icon packs screen, picture picker, `IconImages`: PNG/JPEG/SVG decoding with AndroidSVG, cache cleared on lock).
 - `ui/theme/` and `ui/components/`: the shared Ctrl UI files (Tonal, Island, Pulse, EasterEgg, Ctrl, Ui, Forms), copied from DiagCtrl. Keep them in step with the other apps; AuthCtrl's own colour is amber `#FBBF24` (light ink `#B45309`).
 
 ## Hard rules
@@ -23,7 +23,9 @@ Offline two-factor authenticator (TOTP, HOTP, Steam, Yandex, mOTP) in the VKNXWo
 - **Hide in screenshots is ON by default** in AuthCtrl (owner's choice, Dec 2026; an exception to the series rule). Hide in recent apps stays off by default. The lock and set-up screens and QR codes are always secure.
 - **Lock again defaults to "immediately"** (owner's choice): leaving the app locks it, except trips the app starts itself (file picker, camera permission, fingerprint prompt).
 - "Forgot password?" can only wipe the vault (after the phone's screen lock), never bypass it. Easter eggs are visual only.
-- Importers: only formats with sample files in `app/src/test/resources/importers` (from the Aegis repo, GPL-3.0). Add a test with every importer change.
+- Importers: only formats with sample files in `app/src/test/resources/importers` (from the Aegis repo and, in `stratum/`, the Stratum repo; both GPL-3.0). Add a test with every importer change. Code ported from Aegis keeps a header comment with Aegis's copyright line (GPL-3.0).
+- **Icons:** pictures are stored in the entry as Aegis does (`icon` Base64, `icon_mime` only `image/svg+xml`, `image/png` or `image/jpeg`, `icon_hash` = SHA-256 of MIME + bytes); Aegis rejects other MIME types. Never bundle an icon pack (Aegis's or anyone's) in the APK. Every SVG goes through `SvgSafety` before AndroidSVG sees it; icon packs only through `IconPackFormat.install` (limits, path checks).
+- Usage counts stay app-side (Aegis keeps them in its preferences, not in the vault); don't add them to the vault format.
 
 ## Tests
 
@@ -35,7 +37,7 @@ The cloud workspace can't build or reach a phone. CI builds the APK; test it ove
 
 ## Build toolchain
 
-- AGP 9.5.1, Gradle 9.9.2, Kotlin 2.4.21, Compose BOM 2026.09.00, `compileSdk` 37, `minSdk` 35, `targetSdk` 36, CameraX 1.4.2, zxing-cpp 2.3.0, qrcodegen 1.8.0. All versions are in `gradle/libs.versions.toml`. R8 runs in full mode (AGP's default).
+- AGP 9.5.1, Gradle 9.9.2, Kotlin 2.4.21, Compose BOM 2026.09.00, `compileSdk` 37, `minSdk` 35, `targetSdk` 36, CameraX 1.4.2, zxing-cpp 2.3.0, qrcodegen 1.8.0, AndroidSVG 1.4 (`com.caverock:androidsvg-aar`, Apache-2.0). All versions are in `gradle/libs.versions.toml`. R8 runs in full mode (AGP's default).
 - AGP 9 has built-in Kotlin: no `org.jetbrains.kotlin.android` plugin. The Kotlin version is pinned by the `kotlin-gradle-plugin` classpath entry in the root `build.gradle.kts`.
 - AGP 9's R8 is stricter: keep rules must name the members they need (`-keep class zxingcpp.** { *; }` is needed: the decoder builds its results from JNI), and resources must be referenced through `R`.
 

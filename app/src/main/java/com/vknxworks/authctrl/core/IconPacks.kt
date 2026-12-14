@@ -1,3 +1,9 @@
+/*
+ * The icon pack format, the suggestion rule (IconPack.getSuggestedIcons) and the icon hash (VaultEntryIcon)
+ * follow Aegis Authenticator's code (https://github.com/beemdevelopment/Aegis, app/src/main/java/com/
+ * beemdevelopment/aegis/icons and vault/VaultEntryIcon.java, Copyright (C) Beem Development, GPL-3.0).
+ * AuthCtrl is GPL-3.0 too.
+ */
 package com.vknxworks.authctrl.core
 
 import java.io.File
