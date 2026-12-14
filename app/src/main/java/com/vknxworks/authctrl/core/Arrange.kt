@@ -1,19 +1,39 @@
 package com.vknxworks.authctrl.core
 
 /** Orders of the code list. */
-enum class ListOrder { CUSTOM, ISSUER_AZ, ISSUER_ZA, ACCOUNT_AZ, ACCOUNT_ZA }
+enum class ListOrder { CUSTOM, ISSUER_AZ, ISSUER_ZA, ACCOUNT_AZ, ACCOUNT_ZA, USAGE, LAST_USED }
 
 /** Filtering, sorting and moving entries in the code list. Plain functions, unit-tested. */
 object Arrange {
+    /** The group filter for entries that are in no group. */
+    const val NO_GROUP = "\u0000no-group"
+
     /**
-     * The entries to show: in [groupUuid] (null: all), matching [query] in the service, account or note, in [order],
-     * with favourites on top (keeping their order among themselves).
+     * The entries to show: in [groupUuid] (null: all; [NO_GROUP]: those in no group), matching [query] in the
+     * service, account, note or the names of its [groups], in [order], with favourites on top (keeping their order
+     * among themselves). [usage] (times copied) and [lastUsed] (when last copied) are for the usage orders.
      */
-    fun visible(entries: List<Entry>, query: String, groupUuid: String?, order: ListOrder): List<Entry> {
+    fun visible(
+        entries: List<Entry>,
+        query: String,
+        groupUuid: String?,
+        order: ListOrder,
+        usage: Map<String, Int> = emptyMap(),
+        lastUsed: Map<String, Long> = emptyMap(),
+        groups: List<Group> = emptyList(),
+    ): List<Entry> {
         val q = query.trim()
+        val groupNames = groups.associate { it.uuid to it.name }
         val filtered = entries.filter { e ->
-            (groupUuid == null || groupUuid in e.groups) &&
-                (q.isEmpty() || e.issuer.contains(q, true) || e.name.contains(q, true) || e.note.contains(q, true))
+            val inGroup = when (groupUuid) {
+                null -> true
+                NO_GROUP -> e.groups.none { it in groupNames }
+                else -> groupUuid in e.groups
+            }
+            inGroup && (
+                q.isEmpty() || e.issuer.contains(q, true) || e.name.contains(q, true) || e.note.contains(q, true) ||
+                    e.groups.any { groupNames[it]?.contains(q, true) == true }
+                )
         }
         val byIssuer = compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) { it.issuer }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
         val byAccount = compareBy<Entry, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.issuer }
@@ -23,6 +43,9 @@ object Arrange {
             ListOrder.ISSUER_ZA -> filtered.sortedWith(byIssuer.reversed())
             ListOrder.ACCOUNT_AZ -> filtered.sortedWith(byAccount)
             ListOrder.ACCOUNT_ZA -> filtered.sortedWith(byAccount.reversed())
+            // Most used first; ties keep the custom order (sortedBy is stable).
+            ListOrder.USAGE -> filtered.sortedByDescending { usage[it.uuid] ?: 0 }
+            ListOrder.LAST_USED -> filtered.sortedByDescending { lastUsed[it.uuid] ?: 0L }
         }
         return sorted.filter { it.favorite } + sorted.filter { !it.favorite }
     }
@@ -36,6 +59,12 @@ object Arrange {
         val item = list.removeAt(from)
         list.add(to, item)
         return list
+    }
+
+    /** Moves the entry at [from] to [to] in [visible] (the custom order, unfiltered), as a drag does. */
+    fun moveIndex(entries: List<Entry>, visible: List<Entry>, from: Int, to: Int): List<Entry> {
+        if (from !in visible.indices || to !in visible.indices || from == to) return entries
+        return moveTo(entries, visible[from].uuid, visible[to].uuid)
     }
 
     /** True when an entry with the same type and secret is already in [entries] (for imports). */

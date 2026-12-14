@@ -145,7 +145,7 @@
     <string name="add_manual">Enter by hand</string>
     <string name="add_manual_subtitle">Type in the secret key a website shows</string>
     <string name="add_file">Import from a file</string>
-    <string name="add_file_subtitle">Aegis, 2FAS, andOTP or a list of otpauth links</string>
+    <string name="add_file_subtitle">Aegis, 2FAS, andOTP, FreeOTP, Bitwarden, Proton, Stratum, Ente or otpauth links</string>
     <string name="scan_prompt">Point the camera at the QR code</string>
     <string name="scan_no_camera">AuthCtrl needs the camera to scan. You can allow it in the phone\'s settings, or add the account from a picture or by hand.</string>
     <string name="scan_not_otp">This QR code isn\'t for an authenticator app</string>
@@ -157,16 +157,16 @@
     <string name="import_from">From %1$s. Pick the accounts to add.</string>
     <string name="import_duplicate">Already in AuthCtrl</string>
     <string name="import_empty">No accounts found in that file</string>
-    <string name="import_unsupported">This file can\'t be imported. AuthCtrl reads Aegis, 2FAS and andOTP exports and lists of otpauth links.</string>
+    <string name="import_unsupported">This file can\'t be imported. AuthCtrl reads exports of Aegis, 2FAS, andOTP, FreeOTP, FreeOTP+, Bitwarden (unencrypted), Proton Authenticator, Stratum (Authenticator Pro), Ente Auth (plain) and lists of otpauth links.</string>
     <string name="import_password_title">Encrypted file</string>
     <string name="import_password_body">This %1$s file is encrypted. Enter the password it was made with.</string>
     <string name="import_password">The file\'s password</string>
     <string name="import_wrong_password">Wrong password, or the file is damaged</string>
     <string name="import_open">Open</string>
-    <string name="import_file_subtitle">Aegis (also encrypted), 2FAS, andOTP or otpauth links</string>
+    <string name="import_file_subtitle">Aegis, 2FAS, andOTP, FreeOTP, FreeOTP+, Bitwarden, Proton Authenticator, Stratum, Ente Auth or otpauth links</string>
     <string name="import_google">Scan a Google Authenticator export</string>
     <string name="import_google_subtitle">In Google Authenticator: Transfer accounts, Export accounts</string>
-    <string name="import_footer">Encrypted Aegis vaults, 2FAS (.2fas) and andOTP backups ask for their password. Accounts that are already in AuthCtrl start unticked.</string>
+    <string name="import_footer">Encrypted files (Aegis, 2FAS, andOTP, FreeOTP backups, Proton Authenticator, Stratum) ask for their password. Groups, tags, folders and categories become AuthCtrl groups. Accounts that are already in AuthCtrl start unticked.</string>
     <string name="format_aegis" translatable="false">Aegis</string>
     <string name="format_twofas" translatable="false">2FAS</string>
     <string name="format_andotp" translatable="false">andOTP</string>
@@ -288,5 +288,126 @@
     <plurals name="backup_keep_n">
         <item quantity="one">The last backup</item>
         <item quantity="other">The last %1$d backups</item>
+    </plurals>
+    <string name="sort_usage">Most used first</string>
+    <string name="sort_last_used">Recently used first</string>
+    <string name="copy_tap">Tap to copy</string>
+    <string name="copy_double_tap">Double-tap to copy</string>
+    <string name="copy_never">Only from the menu</string>
+    <string name="reveal_10s">10 seconds</string>
+    <string name="reveal_30s">30 seconds</string>
+    <string name="reveal_1m">1 minute</string>
+    <string name="reveal_2m">2 minutes</string>
+    <string name="reorder_done">Done reordering</string>
+    <string name="reorder_hint">Touch and hold the handle of an account, then drag it to its new place. Tap the check mark when you\'re done.</string>
+    <string name="reorder_handle">Move %1$s</string>
+    <string name="group_none">No group</string>
+    <string name="time_sync_warning">Your phone doesn\'t set its date and time automatically. Codes depend on the exact time: if the clock is off, they won\'t work.</string>
+    <string name="time_sync_open">Date and time settings</string>
+    <string name="backup_reminder_banner">You changed accounts since your last backup or export, and automatic backups are off.</string>
+    <string name="backup_reminder_open">Back up</string>
+    <string name="banner_dismiss">Not now</string>
+    <string name="menu_reorder">Reorder by dragging</string>
+    <string name="menu_reorder_subtitle">Drag accounts to put them in your own order</string>
+    <string name="menu_reset_usage">Reset usage count</string>
+    <string name="code_paused">Paused</string>
+    <string name="icon_change">Picture</string>
+    <string name="icon_title">Account picture</string>
+    <string name="icon_from_image">Pick a picture</string>
+    <string name="icon_from_image_subtitle">A PNG or JPEG file from your phone (made at most 512 by 512 pixels)</string>
+    <string name="icon_remove">No picture (letter tile)</string>
+    <string name="icon_no_packs">No icon packs yet. Add one on the Vault tab under Icon packs, for example the aegis-icons pack.</string>
+    <string name="icon_search">Search icons</string>
+    <string name="icon_none_found">No icon matches this name.</string>
+    <string name="icon_image_failed">This picture can\'t be used.</string>
+    <string name="import_icons">Pictures from icon packs</string>
+    <string name="import_icons_subtitle">Accounts without a picture get the best match</string>
+    <string name="format_freeotp">FreeOTP</string>
+    <string name="format_freeotp_plus">FreeOTP+</string>
+    <string name="format_bitwarden">Bitwarden</string>
+    <string name="format_proton">Proton Authenticator</string>
+    <string name="format_stratum">Stratum (Authenticator Pro)</string>
+    <string name="format_ente">Ente Auth</string>
+    <string name="google_export">Export to Google Authenticator</string>
+    <string name="google_export_subtitle">Transfer QR codes that Google Authenticator scans, 10 accounts per code</string>
+    <string name="google_export_title">To Google Authenticator</string>
+    <string name="google_export_nothing">None of your accounts can go to Google Authenticator: it only takes TOTP (30 seconds) and HOTP codes with 6 digits and SHA-1.</string>
+    <string name="google_export_how">In Google Authenticator: Transfer accounts &gt; Import accounts, then scan every code.</string>
+    <string name="google_export_qr_description">Transfer QR code %1$d of %2$d</string>
+    <string name="iconpacks_title">Icon packs</string>
+    <string name="iconpacks_installed">Installed</string>
+    <string name="iconpacks_footer">Icon packs are ZIP files in Aegis\'s format, such as aegis-icons. Download one in your browser and add it here; AuthCtrl itself never goes online. A picture you pick is copied into the account, so it stays when you remove the pack, and it goes along in backups (Aegis can show it too).</string>
+    <string name="iconpacks_none">No icon packs</string>
+    <string name="iconpacks_none_subtitle">Accounts show their first letter until you add one</string>
+    <string name="iconpack_remove">Remove</string>
+    <string name="iconpack_add">Add an icon pack</string>
+    <string name="iconpack_adding">Adding…</string>
+    <string name="iconpack_add_subtitle">A ZIP file in Aegis\'s icon pack format</string>
+    <string name="iconpacks_use">Using icons</string>
+    <string name="set_suggest_icons">Suggest pictures</string>
+    <string name="set_suggest_icons_subtitle">New and imported accounts get the best match from your icon packs, by service name</string>
+    <string name="iconpack_assign">Give pictures to all accounts</string>
+    <string name="iconpack_assign_subtitle">Accounts without a picture get the best match; others are left as they are</string>
+    <string name="iconpack_remove_title">Remove %1$s?</string>
+    <string name="iconpack_remove_body">Accounts keep the pictures they already got from it.</string>
+    <string name="iconpack_failed">This icon pack can\'t be added: %1$s</string>
+    <string name="backup_check">Check a backup</string>
+    <string name="backup_check_subtitle">See whether a backup or export opens and what\'s in it; nothing is imported</string>
+    <string name="backup_check_unreadable">This file can\'t be read.</string>
+    <string name="backup_check_failed">This file doesn\'t open as a backup or export AuthCtrl knows.</string>
+    <string name="backup_check_password">This file is encrypted. Type its password (for AuthCtrl backups: your vault password when the backup was made).</string>
+    <string name="backup_check_ok">It opens: a %1$s file.</string>
+    <string name="backup_check_match">%1$d of %2$d are in your vault now.</string>
+    <string name="done">Done</string>
+    <string name="set_copy">Copying</string>
+    <string name="set_minimize">Leave after copying</string>
+    <string name="set_minimize_subtitle">Go back to the previous app as soon as a code is copied</string>
+    <string name="set_reveal_time">Show revealed codes for</string>
+    <string name="set_highlight">Highlight tapped account</string>
+    <string name="set_highlight_subtitle">The others are dimmed until you tap it again</string>
+    <string name="set_pause">Pause tapped code</string>
+    <string name="set_pause_subtitle">A tapped account keeps showing the code it had, until you tap it again</string>
+    <string name="set_show_icons">Show pictures</string>
+    <string name="set_show_icons_subtitle">Off: every account shows its letter tile</string>
+    <string name="set_haptics">Vibrate</string>
+    <string name="set_haptics_subtitle">A short buzz when a code is copied or an account is held</string>
+    <string name="set_search_on_open">Search on open</string>
+    <string name="set_search_on_open_subtitle">The search field is open when AuthCtrl starts</string>
+    <string name="group_reminders">Reminders</string>
+    <string name="set_warn_time">Warn about the clock</string>
+    <string name="set_warn_time_subtitle">When the phone doesn\'t set its time automatically</string>
+    <string name="set_backup_reminder">Backup reminder</string>
+    <string name="set_backup_reminder_subtitle">When automatic backups are off and changes aren\'t in a backup or export yet</string>
+    <plurals name="menu_reset_usage_subtitle">
+        <item quantity="one">Copied %1$d time</item>
+        <item quantity="other">Copied %1$d times</item>
+    </plurals>
+    <plurals name="google_export_skipped">
+        <item quantity="one">%1$d account can\'t go to Google Authenticator (not TOTP 30 s or HOTP with 6 digits and SHA-1) and is left out.</item>
+        <item quantity="other">%1$d accounts can\'t go to Google Authenticator (not TOTP 30 s or HOTP with 6 digits and SHA-1) and are left out.</item>
+    </plurals>
+    <plurals name="iconpack_summary">
+        <item quantity="one">%1$d icon · version %2$d</item>
+        <item quantity="other">%1$d icons · version %2$d</item>
+    </plurals>
+    <plurals name="iconpack_assigned">
+        <item quantity="one">%1$d account got a picture</item>
+        <item quantity="other">%1$d accounts got a picture</item>
+    </plurals>
+    <plurals name="iconpack_added">
+        <item quantity="one">%1$s added: %2$d icon</item>
+        <item quantity="other">%1$s added: %2$d icons</item>
+    </plurals>
+    <plurals name="backup_check_accounts">
+        <item quantity="one">%1$d account</item>
+        <item quantity="other">%1$d accounts</item>
+    </plurals>
+    <plurals name="backup_check_groups">
+        <item quantity="one">%1$d group</item>
+        <item quantity="other">%1$d groups</item>
+    </plurals>
+    <plurals name="backup_check_missing">
+        <item quantity="one">%1$d account in your vault isn\'t in this file.</item>
+        <item quantity="other">%1$d accounts in your vault aren\'t in this file.</item>
     </plurals>
 </resources>

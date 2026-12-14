@@ -1,3 +1,8 @@
+/*
+ * The formats read here follow the importers of Aegis Authenticator (https://github.com/beemdevelopment/Aegis,
+ * Copyright (C) Beem Development, GPL-3.0), used as the reference for each file layout; 2FAS groups and andOTP
+ * tags follow those apps' own backup code. AuthCtrl is GPL-3.0 too.
+ */
 package com.vknxworks.authctrl.core
 
 import javax.crypto.Cipher
@@ -8,7 +13,7 @@ import javax.crypto.spec.SecretKeySpec
 /** What an import found: the entries (with new UUIDs where needed), groups, and lines it couldn't read. */
 data class ImportResult(val format: ImportFormat, val entries: List<Entry>, val groups: List<Group> = emptyList(), val errors: List<String> = emptyList())
 
-enum class ImportFormat { AEGIS, TWOFAS, ANDOTP, GOOGLE, URI_LIST }
+enum class ImportFormat { AEGIS, TWOFAS, ANDOTP, GOOGLE, URI_LIST, FREEOTP, FREEOTP_PLUS, BITWARDEN, PROTON, STRATUM, ENTE }
 
 /** The first step of an import: either done, or a file that needs its password. */
 sealed interface ImportStep {
@@ -39,6 +44,10 @@ object Importers {
             if (obj != null) {
                 if (obj.has("header") && obj["db"] != null) return readAegis(trimmed)
                 if (obj.has("schemaVersion") || obj["services"] != null || obj.has("servicesEncrypted")) return readTwoFas(obj)
+                if (obj["tokens"] is JArr) return ImportStep.Done(MoreImporters.freeOtpPlus(obj))
+                if (obj["items"] is JArr || obj.optBool("encrypted") == true) return ImportStep.Done(MoreImporters.bitwardenJson(obj))
+                if (obj["Authenticators"] is JArr) return ImportStep.Done(MoreImporters.stratum(obj))
+                if (obj["entries"] is JArr || (obj.has("salt") && obj.has("content"))) return MoreImporters.proton(obj)
                 throw FormatException("This file's format isn't supported")
             }
         }
@@ -46,6 +55,11 @@ object Importers {
             val arr = runCatching { Json.parse(trimmed) as? JArr }.getOrNull()
             if (arr != null) return ImportStep.Done(andOtpEntries(arr))
         }
+        if (MoreImporters.isStratumEncrypted(bytes)) return MoreImporters.stratumEncrypted(bytes)
+        if (SerializedStringMap.isSerialized(bytes)) return MoreImporters.freeOtp2(bytes)
+        if (trimmed.startsWith("<?xml") || trimmed.startsWith("<map")) return ImportStep.Done(MoreImporters.freeOtpXml(trimmed))
+        val firstLine = trimmed.lineSequence().firstOrNull().orEmpty().lowercase()
+        if (firstLine.contains("login_totp") && firstLine.contains(',')) return ImportStep.Done(MoreImporters.bitwardenCsv(trimmed))
         if (text != null && trimmed.lines().any { OtpUri.isOtpUri(it) || OtpUri.isMigrationUri(it) }) {
             return ImportStep.Done(readUriList(trimmed))
         }
@@ -81,7 +95,13 @@ object Importers {
         val version = obj.optInt("schemaVersion") ?: 1
         if (version > 4) throw FormatException("This 2FAS file is from a newer version (schema $version)")
         val encrypted = obj.optStr("servicesEncrypted")
-        if (encrypted == null) return ImportStep.Done(twoFasEntries(obj.arr("services")))
+        // Groups are outside the encrypted part: `groups: [{id, name}]`, and each service has a `groupId`.
+        val groups = obj.optArr("groups")?.items?.mapNotNull { g ->
+            val o = g as? JObj ?: return@mapNotNull null
+            val id = o.optStr("id") ?: return@mapNotNull null
+            id to Group(newUuid(), o.optStr("name").orEmpty().take(40))
+        }?.toMap().orEmpty()
+        if (encrypted == null) return ImportStep.Done(twoFasEntries(obj.arr("services"), groups))
         val parts = encrypted.split(':')
         if (parts.size < 3) throw FormatException("Damaged 2FAS file")
         val data = B64.decode(parts[0])
@@ -90,11 +110,11 @@ object Importers {
         return ImportStep.NeedsPassword(ImportFormat.TWOFAS) { pw ->
             val key = pbkdf2("HmacSHA256", AegisFormat.passwordBytes(pw), salt, 10_000, 32)
             val plain = gcmOpen(key, iv, data)
-            twoFasEntries(Json.parse(String(plain, Charsets.UTF_8)) as? JArr ?: throw FormatException("Damaged 2FAS file"))
+            twoFasEntries(Json.parse(String(plain, Charsets.UTF_8)) as? JArr ?: throw FormatException("Damaged 2FAS file"), groups)
         }
     }
 
-    private fun twoFasEntries(services: JArr): ImportResult {
+    private fun twoFasEntries(services: JArr, groups: Map<String, Group> = emptyMap()): ImportResult {
         val entries = ArrayList<Entry>()
         val errors = ArrayList<String>()
         for (item in services.items) {
@@ -114,12 +134,14 @@ object Importers {
                     else -> throw FormatException("Unsupported code type $t")
                 }
                 info.problem()?.let { throw FormatException(it) }
-                entries += Entry(name = name, issuer = issuer, info = info)
+                val group = o.optStr("groupId")?.let { groups[it] }
+                entries += Entry(name = name, issuer = issuer, groups = listOfNotNull(group?.uuid), info = info)
             } catch (e: Exception) {
                 errors += "${o.optStr("name") ?: "?"}: ${e.message}"
             }
         }
-        return ImportResult(ImportFormat.TWOFAS, entries, emptyList(), errors)
+        val used = entries.flatMap { it.groups }.toSet()
+        return ImportResult(ImportFormat.TWOFAS, entries, groups.values.filter { it.uuid in used }, errors)
     }
 
     // ------------------------------------------------------------------ andOTP
@@ -127,6 +149,7 @@ object Importers {
     private fun andOtpEntries(arr: JArr): ImportResult {
         val entries = ArrayList<Entry>()
         val errors = ArrayList<String>()
+        val tags = GroupsByName()
         for (item in arr.items) {
             val o = item as? JObj ?: throw FormatException("This file's format isn't supported")
             try {
@@ -155,12 +178,14 @@ object Importers {
                         name = parts[0]
                     }
                 }
-                entries += Entry(name = name, issuer = issuer, info = info)
+                // andOTP's tags become groups (one group per tag name).
+                val g = o.optArr("tags")?.items?.mapNotNull { (it as? JStr)?.value }.orEmpty().mapNotNull { tags.uuid(it) }.distinct()
+                entries += Entry(name = name, issuer = issuer, groups = g, info = info)
             } catch (e: Exception) {
                 errors += "${o.optStr("label") ?: "?"}: ${e.message}"
             }
         }
-        return ImportResult(ImportFormat.ANDOTP, entries, emptyList(), errors)
+        return ImportResult(ImportFormat.ANDOTP, entries, tags.groups.filter { g -> entries.any { g.uuid in it.groups } }, errors)
     }
 
     /** Tries andOTP's current encrypted format first, then the old one. */
@@ -200,20 +225,38 @@ object Importers {
         val entries = ArrayList<Entry>()
         val errors = ArrayList<String>()
         var google = false
+        var ente = false
+        val tags = GroupsByName()
         for (raw in text.lines()) {
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("#")) continue
             try {
                 when {
                     OtpUri.isMigrationUri(line) -> { entries += Migration.parse(line).entries; google = true }
-                    OtpUri.isOtpUri(line) -> entries += OtpUri.parse(line)
+                    OtpUri.isOtpUri(line) -> {
+                        var e = OtpUri.parse(line)
+                        // Ente Auth's plain export: its own `codeDisplay` JSON with tags (which become groups).
+                        val display = runCatching { Link.parse(line).query["codedisplay"] }.getOrNull()
+                        if (display != null) {
+                            ente = true
+                            val o = runCatching { Json.parseObject(display) }.getOrNull()
+                            val g = o?.optArr("tags")?.items?.mapNotNull { (it as? JStr)?.value }.orEmpty().mapNotNull { tags.uuid(it) }.distinct()
+                            e = e.copy(groups = g, favorite = o?.optBool("pinned") ?: false, note = o?.optStr("note").orEmpty())
+                        }
+                        entries += e
+                    }
                     else -> errors += line.take(40) + ": not an otpauth link"
                 }
             } catch (e: Exception) {
                 errors += line.take(40) + ": ${e.message}"
             }
         }
-        return ImportResult(if (google && entries.isNotEmpty()) ImportFormat.GOOGLE else ImportFormat.URI_LIST, entries, emptyList(), errors)
+        val format = when {
+            google && entries.isNotEmpty() -> ImportFormat.GOOGLE
+            ente -> ImportFormat.ENTE
+            else -> ImportFormat.URI_LIST
+        }
+        return ImportResult(format, entries, tags.groups, errors)
     }
 
     // ------------------------------------------------------------------ helpers

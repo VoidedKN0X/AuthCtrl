@@ -61,3 +61,30 @@ class ArrangeTest {
         assertEquals("umozdicq", Arrange.grouped("umozdicq"))
     }
 }
+
+class ArrangeMoreTest {
+    private fun e(issuer: String, groups: List<String> = emptyList(), fav: Boolean = false) =
+        Entry(uuid = issuer, name = "n", issuer = issuer, groups = groups, favorite = fav, info = OtpInfo(OtpType.TOTP, ByteArray(10) { 1 }))
+
+    private val list = listOf(e("A"), e("B", listOf("g1")), e("C"), e("D", listOf("g1"), fav = true))
+    private val groups = listOf(Group("g1", "Work"))
+
+    @Test fun usageOrders() {
+        val usage = mapOf("C" to 5, "A" to 2)
+        assertEquals(listOf("D", "C", "A", "B"), Arrange.visible(list, "", null, ListOrder.USAGE, usage = usage).map { it.uuid })
+        val last = mapOf("B" to 300L, "A" to 100L)
+        assertEquals(listOf("D", "B", "A", "C"), Arrange.visible(list, "", null, ListOrder.LAST_USED, lastUsed = last).map { it.uuid })
+    }
+
+    @Test fun groupFilterAndSearch() {
+        assertEquals(listOf("A", "C"), Arrange.visible(list, "", Arrange.NO_GROUP, ListOrder.CUSTOM, groups = groups).map { it.uuid })
+        assertEquals(listOf("D", "B"), Arrange.visible(list, "work", null, ListOrder.CUSTOM, groups = groups).map { it.uuid })
+    }
+
+    @Test fun dragMove() {
+        val v = Arrange.visible(list, "", null, ListOrder.CUSTOM)
+        assertEquals(listOf("D", "A", "B", "C"), v.map { it.uuid })
+        // Drag "A" (index 1) down to where "C" is (index 3).
+        assertEquals(listOf("B", "C", "A", "D"), Arrange.moveIndex(list, v, 1, 3).map { it.uuid })
+    }
+}

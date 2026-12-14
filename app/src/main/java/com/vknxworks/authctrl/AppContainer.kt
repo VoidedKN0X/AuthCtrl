@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import com.vknxworks.authctrl.core.Entry
 import com.vknxworks.authctrl.core.ImportResult
 import com.vknxworks.authctrl.data.CodeClipboard
+import com.vknxworks.authctrl.data.UsageStore
+import com.vknxworks.authctrl.data.icons.IconPackStore
 import com.vknxworks.authctrl.data.settings.SettingsRepository
 import com.vknxworks.authctrl.data.vault.Backups
 import com.vknxworks.authctrl.data.vault.VaultStore
@@ -16,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Manual dependency container; one per process. */
@@ -35,6 +38,12 @@ class AppContainer(val context: Context) {
 
     val clipboard = CodeClipboard(context)
 
+    /** How often and when each account's code was copied (for the usage orders). */
+    val usage = UsageStore(context)
+
+    /** Installed icon packs (Aegis's icon pack format). */
+    val iconPacks = IconPackStore(context)
+
     /** An otpauth:// link another app opened AuthCtrl with, waiting until the vault is unlocked. */
     val incomingLink = MutableStateFlow<String?>(null)
 
@@ -47,12 +56,14 @@ class AppContainer(val context: Context) {
     init {
         vault.onSaved = { backups.onVaultSaved() }
         AppLock.onLocked = { onLocked() }
+        appScope.launch { iconPacks.load() }
     }
 
     private fun onLocked() {
         vault.close()
         pendingImport = null
         draft = null
+        com.vknxworks.authctrl.ui.icons.IconImages.clear()
     }
 
     fun onUnlocked() {
@@ -69,6 +80,7 @@ class AppContainer(val context: Context) {
         vault.wipe()
         withContext(Dispatchers.IO) { backups.releaseFolder(folder) }
         settings.reset()
+        usage.clear()
         pendingImport = null
         draft = null
     }

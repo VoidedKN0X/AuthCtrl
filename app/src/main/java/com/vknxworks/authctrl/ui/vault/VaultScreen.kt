@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Collections
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inventory2
@@ -54,6 +56,7 @@ import com.vknxworks.authctrl.ui.components.bottomClearance
 import com.vknxworks.authctrl.ui.lock.AppLock
 import com.vknxworks.authctrl.ui.lock.ReauthDialog
 import com.vknxworks.authctrl.ui.nav.GroupsRoute
+import com.vknxworks.authctrl.ui.nav.IconPacksRoute
 import com.vknxworks.authctrl.ui.nav.LocalNavigator
 import com.vknxworks.authctrl.ui.nav.TransferRoute
 import com.vknxworks.authctrl.ui.theme.CtrlColors
@@ -82,6 +85,7 @@ fun VaultScreen() {
     var reauthFor by remember { mutableStateOf<ExportKind?>(null) }
     var scanning by remember { mutableStateOf(false) }
     var backingUp by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf<ByteArray?>(null) }
     val importFile = rememberFileImport()
 
     fun toast(id: Int) = Toast.makeText(context, context.getString(id), Toast.LENGTH_LONG).show()
@@ -112,7 +116,21 @@ fun VaultScreen() {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("no stream")
                 }.isSuccess
             }
+            if (ok && kind != ExportKind.LINKS) c.settings.update { it.copy(unbackedChanges = false) }
             toast(if (ok) R.string.export_done else R.string.export_failed)
+        }
+    }
+
+    // "Check a backup": read a backup or export file to see whether it opens (nothing is imported).
+    val pickCheck = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { com.vknxworks.authctrl.core.IconPackFormat.readLimited(it, 16L * 1024 * 1024) }
+                }.getOrNull()
+            }
+            if (bytes == null) toast(R.string.backup_check_unreadable) else checking = bytes
         }
     }
 
@@ -195,15 +213,22 @@ fun VaultScreen() {
                 GroupRow(stringResource(R.string.export_qr), stringResource(R.string.export_qr_subtitle), icon = Icons.Outlined.QrCode2, showChevron = true, onClick = {
                     nav.navigate(TransferRoute())
                 })
+                GroupRow(stringResource(R.string.google_export), stringResource(R.string.google_export_subtitle), icon = Icons.Outlined.QrCode2, showChevron = true, onClick = {
+                    nav.navigate(TransferRoute(google = true))
+                })
             }
 
             // ---- Import
             Group(stringResource(R.string.group_import), footer = stringResource(R.string.import_footer)) {
                 GroupRow(stringResource(R.string.add_file), stringResource(R.string.import_file_subtitle), icon = Icons.Outlined.FileOpen, showChevron = true, onClick = { importFile() })
                 GroupRow(stringResource(R.string.import_google), stringResource(R.string.import_google_subtitle), icon = Icons.Outlined.QrCodeScanner, showChevron = true, onClick = { scanning = true })
+                GroupRow(stringResource(R.string.backup_check), stringResource(R.string.backup_check_subtitle), icon = Icons.Outlined.Verified, showChevron = true, onClick = {
+                    AppLock.expectReturn()
+                    pickCheck.launch(arrayOf("*/*"))
+                })
             }
 
-            // ---- Groups
+            // ---- Groups and icon packs
             Group(stringResource(R.string.edit_groups)) {
                 GroupRow(
                     stringResource(R.string.groups_manage),
@@ -211,6 +236,14 @@ fun VaultScreen() {
                     icon = Icons.AutoMirrored.Outlined.Label,
                     showChevron = true,
                     onClick = { nav.navigate(GroupsRoute) },
+                )
+                val packs by c.iconPacks.packs.collectAsStateWithLifecycle()
+                GroupRow(
+                    stringResource(R.string.iconpacks_title),
+                    if (packs.isEmpty()) stringResource(R.string.iconpacks_none) else packs.joinToString(", ") { it.pack.name },
+                    icon = Icons.Outlined.Collections,
+                    showChevron = true,
+                    onClick = { nav.navigate(IconPacksRoute) },
                 )
             }
         }
@@ -233,6 +266,9 @@ fun VaultScreen() {
             reauthFor = null
             startExport(kind)
         }
+    }
+    checking?.let { bytes ->
+        CheckBackupDialog(bytes, onDismiss = { checking = null })
     }
     if (scanning) {
         QrScanDialog(onResult = { text -> scanning = false; openFound(context, nav, text) }, onDismiss = { scanning = false })

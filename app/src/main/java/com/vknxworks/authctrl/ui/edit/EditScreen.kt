@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,11 +25,13 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -44,7 +49,10 @@ import com.vknxworks.authctrl.core.OtpInfo
 import com.vknxworks.authctrl.core.OtpType
 import com.vknxworks.authctrl.core.Yandex
 import com.vknxworks.authctrl.core.newUuid
+import com.vknxworks.authctrl.ui.codes.EntryAvatar
 import com.vknxworks.authctrl.ui.codes.typeLabel
+import com.vknxworks.authctrl.ui.components.CtrlSecondaryButton
+import com.vknxworks.authctrl.ui.icons.IconPickerSheet
 import com.vknxworks.authctrl.ui.components.ChoiceInput
 import com.vknxworks.authctrl.ui.components.ConfirmDialog
 import com.vknxworks.authctrl.ui.components.CtrlButton
@@ -62,7 +70,9 @@ import com.vknxworks.authctrl.ui.theme.CtrlColors
 import com.vknxworks.authctrl.ui.theme.CtrlShapes
 import com.vknxworks.authctrl.ui.theme.Gutter
 import com.vknxworks.authctrl.ui.theme.PulseColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Adding an entry by hand, checking a scanned one before it's saved, or editing one. Blank [uuid]: new (from
@@ -99,6 +109,15 @@ fun EditScreen(uuid: String) {
     var addingGroup by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var icon by remember { mutableStateOf(start?.icon) }
+    var pickingIcon by remember { mutableStateOf(false) }
+
+    // A new account without a picture: the best match from the installed icon packs, if that's the setting.
+    LaunchedEffect(Unit) {
+        if (isNew && icon == null && c.settings.settings.value.suggestIcons && issuer.isNotBlank()) {
+            icon = withContext(Dispatchers.IO) { c.iconPacks.firstSuggestion(issuer) }
+        }
+    }
 
     fun pickType(t: OtpType) {
         if (t == type) return
@@ -167,6 +186,7 @@ fun EditScreen(uuid: String) {
             name = name.trim(),
             note = note,
             favorite = favorite,
+            icon = icon,
             groups = groups.toList(),
             info = info,
         )
@@ -206,6 +226,11 @@ fun EditScreen(uuid: String) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Gutter, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EntryAvatar(Entry(name = name, issuer = issuer, icon = icon, info = OtpInfo(OtpType.TOTP, byteArrayOf(1))), size = 56.dp)
+                Spacer(Modifier.width(14.dp))
+                CtrlSecondaryButton(onClick = { pickingIcon = true }) { Text(stringResource(R.string.icon_change)) }
+            }
             TextInput(stringResource(R.string.edit_issuer), issuer, { issuer = it.take(100) }, words = true)
             TextInput(stringResource(R.string.edit_account), name, { name = it.take(200) })
             ChoiceInput(stringResource(R.string.edit_type), OtpType.entries.map { it to typeLabel(it) }, type) { pickType(it) }
@@ -253,6 +278,12 @@ fun EditScreen(uuid: String) {
         }
     }
 
+    if (pickingIcon) {
+        IconPickerSheet(issuer.ifBlank { name }, hasIcon = icon != null, onDismiss = { pickingIcon = false }) { picked ->
+            icon = picked
+            pickingIcon = false
+        }
+    }
     if (addingGroup) {
         NameDialog(stringResource(R.string.group_new), "", confirm = stringResource(R.string.group_create), max = 40, onDismiss = { addingGroup = false }) { n ->
             val g = Group(newUuid(), n)

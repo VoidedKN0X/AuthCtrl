@@ -38,6 +38,7 @@ class Backups(
     /** After a change: a backup a few seconds later (changes in a row make one backup), if that's the setting. */
     fun onVaultSaved() {
         val s = settings.settings.value
+        if (!s.unbackedChanges) scope.launch { settings.update { it.copy(unbackedChanges = true) } }
         if (!s.autoBackup || s.backupFolder.isBlank()) return
         if (s.backupWhen == BackupWhen.DAILY && !dailyDue()) return
         pending?.cancel()
@@ -77,11 +78,18 @@ class Backups(
                 val name = PREFIX + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + SUFFIX
                 val doc = DocumentsContract.createDocument(context.contentResolver, dir, MIME, name) ?: error("No file")
                 context.contentResolver.openOutputStream(doc, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: error("No stream")
+                // Read the backup back: it must be exactly what was written and open with the vault's key. A backup
+                // that doesn't is deleted again and counts as failed (the older ones are then kept).
+                val written = context.contentResolver.openInputStream(doc)?.use { String(it.readBytes(), Charsets.UTF_8) }
+                if (written != text || !vault.verifyBackup(written)) {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc) }
+                    error("Backup didn't verify")
+                }
                 prune(tree, s.backupsKept)
                 true
             }.getOrDefault(false)
         }
-        if (ok) settings.update { it.copy(lastBackupAt = System.currentTimeMillis(), lastBackupFailed = false) }
+        if (ok) settings.update { it.copy(lastBackupAt = System.currentTimeMillis(), lastBackupFailed = false, unbackedChanges = false) }
         ok
     }
 

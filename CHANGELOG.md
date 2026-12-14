@@ -6,8 +6,41 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## Unreleased
 
+Built and checked by CI only: nothing here has been run on a phone yet. The new importers, the Argon2id and BLAKE2b code, the icon pack reader and the Google Authenticator export are covered by unit tests against real export files and the RFC test vectors.
+
+### New
+- **Icon packs.** Vault tab > Icon packs > Add an icon pack: pick a ZIP file in Aegis's icon pack format (for example the aegis-icons pack, downloaded in your browser; AuthCtrl itself still never goes online). Installed packs are listed with their number of icons and can be removed. SVG, PNG and JPEG icons are supported; SVG icons are drawn by the AndroidSVG library.
+- **Pictures for accounts.** On the edit screen, tap **Picture**: icons from your packs that match the service name come first (Aegis's matching rule), you can search all icons, pick a PNG or JPEG from your phone (made at most 512 by 512 pixels, like Aegis), or go back to the letter tile. The picture is stored in the account exactly as Aegis stores it (picture, type and hash), so backups with pictures still open in Aegis, and removing a pack doesn't change accounts that already got a picture.
+- **Suggested pictures:** new accounts (scanned or typed in) and imported accounts get the best match from your icon packs automatically (Settings: Vault tab > Icon packs > Suggest pictures, on by default; the import screen also has a switch). **Give pictures to all accounts** does the same for every account that has none yet.
+- **Drag to reorder.** In your own order (no search or group filter), touch and hold an account and pick **Reorder by dragging**: every account gets a handle; touch and hold a handle and drag it to its new place, the list scrolls when you reach the top or bottom. Favourites stay on top. Move up and Move down are still in the menu.
+- **More importers** (Vault tab > Import from a file, or the + button):
+  - **FreeOTP** backups (FreeOTP 2's encrypted backup, with its password) and FreeOTP 1's `tokens.xml`.
+  - **FreeOTP+** JSON exports.
+  - **Bitwarden** unencrypted JSON and CSV exports: every login with a TOTP field (otpauth links, `steam://` links and bare secrets); folders become groups and favourites stay favourites. Password-protected Bitwarden exports aren't supported.
+  - **Proton Authenticator** exports, plain and encrypted (Argon2id, built into AuthCtrl).
+  - **Stratum (Authenticator Pro)** backups: plain JSON, encrypted (Argon2id) and the older encrypted format; categories become groups.
+  - **Ente Auth** plain exports; its tags become groups.
+- **Groups from 2FAS and andOTP:** 2FAS groups and andOTP tags now come along as AuthCtrl groups (an account with several andOTP tags gets several groups). The import screen shows each account's groups.
+- **Export to Google Authenticator:** Vault tab > Export > Export to Google Authenticator shows transfer QR codes (10 accounts per code) that Google Authenticator's "Import accounts" scans. Only accounts Google Authenticator can handle go along (TOTP with a 30-second period or HOTP, 6 digits, SHA-1, the same rule as Aegis); the screen says how many were left out. It asks for your password or fingerprint first and is always kept out of screenshots.
+- **Most used / recently used orders:** two new sort orders. Copying a code counts as using it. The counts stay on the phone (like Aegis, they're not in the vault or backups); touch and hold an account for **Reset usage count**.
+- **Check a backup:** Vault tab > Import > Check a backup opens a backup or export file (with its password if it's encrypted) and tells what's in it and how many of its accounts are in your vault, without importing anything.
+- **Copying options** (Settings > Codes): copy with a tap (default), a double tap, or only from the menu; **Leave after copying** goes back to the previous app right after a code is copied.
+- **Tap to reveal** now has a choice of how long a revealed code stays visible (10 or 30 seconds, 1 or 2 minutes).
+- **Highlight tapped account** (the others are dimmed until you tap it again) and **Pause tapped code** (a tapped account keeps showing the code it had, with a pause sign, until you tap it again). Both off by default, as in Aegis.
+- **Show pictures** (off: only letter tiles), **Vibrate** (the buzz on copy and touch-and-hold) and **Search on open** switches.
+- **No group** filter chip, for accounts that aren't in any group. Search now also finds accounts by the name of their groups.
+- **Reminders** (Settings > Reminders, both on by default): a note on the Codes tab when the phone doesn't set its date and time automatically (codes depend on the clock), with a button to the phone's date settings; and a note when automatic backups are off and you changed accounts since your last backup or encrypted/plain export, with a button to the Vault tab.
+
 ### Changed
-- Added the AndroidSVG library (Cave Rock Software, Apache-2.0, no other dependencies, not from Google) so icon packs with SVG icons can be shown. The work that uses it follows in the next changes.
+- **Automatic backups are checked:** after writing a backup AuthCtrl reads it back; it must be exactly what was written and open with the vault's key. A backup that doesn't is deleted again and shown as failed, so the older backups are kept.
+- Account pictures are now drawn off the main thread and kept in a small memory cache that is emptied when AuthCtrl locks. SVG pictures (from Aegis or icon packs) are now shown instead of the letter tile.
+- Added the AndroidSVG library (Cave Rock Software, Apache-2.0, no other dependencies, not from Google) to draw SVG icons. CI still checks that the APK has no Google library and no internet permission.
+- README: a Credits section about Aegis (AuthCtrl is independent of Aegis and not endorsed by it; it reads and writes Aegis's documented vault format and uses Aegis's code as a reference), and where the importer test files come from.
+
+### Security
+- Icon packs are checked before anything is unpacked: at most 64 MB, 20 000 files and 10 000 icons, 512 KB per icon and 128 MB in all; only the files `pack.json` lists are unpacked, and never outside the pack's own folder (paths with `..`, absolute paths and backslashes are refused). PNG and JPEG files must really be PNG or JPEG.
+- SVG icons (from packs and from imported vaults) are only drawn when they contain no DOCTYPE or entity declarations, no scripts, no event handlers, no `foreignObject`, and no links or `url(...)` to anything outside the file itself; anything else shows the letter tile.
+- FreeOTP 2 backups are read without Java deserialization: only the exact layout of a map of strings is accepted. FreeOTP 1 files with DOCTYPE or entity declarations are refused.
 
 ## v0.1.1 (2026-12-14)
 

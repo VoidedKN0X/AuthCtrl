@@ -215,7 +215,8 @@ private fun AppNavHost(navController: NavHostController) {
         composable<SettingsRoute> { SettingsScreen() }
         composable<EditRoute> { EditScreen(it.toRoute<EditRoute>().uuid) }
         composable<ImportPreviewRoute> { ImportPreviewScreen() }
-        composable<TransferRoute> { TransferScreen(it.toRoute<TransferRoute>().uuids) }
+        composable<TransferRoute> { it.toRoute<TransferRoute>().let { r -> TransferScreen(r.uuids, r.google) } }
+        composable<IconPacksRoute> { com.vknxworks.authctrl.ui.icons.IconPacksScreen() }
         composable<GroupsRoute> { GroupsScreen() }
     }
 }

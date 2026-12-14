@@ -10,7 +10,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Highlight
+import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Minimize
+import androidx.compose.material.icons.outlined.PauseCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LockClock
@@ -44,6 +54,8 @@ import com.vknxworks.authctrl.R
 import com.vknxworks.authctrl.container
 import com.vknxworks.authctrl.data.settings.AppSettings
 import com.vknxworks.authctrl.data.settings.ClipboardClear
+import com.vknxworks.authctrl.data.settings.CopyBehavior
+import com.vknxworks.authctrl.data.settings.RevealTime
 import com.vknxworks.authctrl.data.settings.LockTimeout
 import com.vknxworks.authctrl.data.settings.PasswordReminder
 import com.vknxworks.authctrl.data.vault.VaultStore
@@ -89,7 +101,18 @@ fun SettingsScreen() {
                 }
             }
             Group(stringResource(R.string.group_codes)) {
+                GroupChoice(stringResource(R.string.set_copy), CopyBehavior.entries.map { it to stringResource(it.label) }, settings.copyBehavior, icon = Icons.Outlined.ContentCopy) { v ->
+                    set { it.copy(copyBehavior = v) }
+                }
+                GroupSwitch(stringResource(R.string.set_minimize), stringResource(R.string.set_minimize_subtitle), settings.minimizeOnCopy, icon = Icons.Outlined.Minimize) { on -> set { it.copy(minimizeOnCopy = on) } }
                 GroupSwitch(stringResource(R.string.set_tap_reveal), stringResource(R.string.set_tap_reveal_subtitle), settings.tapToReveal, icon = Icons.Outlined.TouchApp) { on -> set { it.copy(tapToReveal = on) } }
+                if (settings.tapToReveal) {
+                    GroupChoice(stringResource(R.string.set_reveal_time), RevealTime.entries.map { it to stringResource(it.label) }, settings.revealTime, icon = Icons.Outlined.HourglassBottom) { v ->
+                        set { it.copy(revealTime = v) }
+                    }
+                }
+                GroupSwitch(stringResource(R.string.set_highlight), stringResource(R.string.set_highlight_subtitle), settings.highlightOnTap, icon = Icons.Outlined.Highlight) { on -> set { it.copy(highlightOnTap = on) } }
+                GroupSwitch(stringResource(R.string.set_pause), stringResource(R.string.set_pause_subtitle), settings.pauseFocused, icon = Icons.Outlined.PauseCircle) { on -> set { it.copy(pauseFocused = on) } }
                 GroupSwitch(stringResource(R.string.set_show_next), stringResource(R.string.set_show_next_subtitle), settings.showNextCode, icon = Icons.Outlined.Update) { on -> set { it.copy(showNextCode = on) } }
                 GroupSwitch(stringResource(R.string.set_group_digits), stringResource(R.string.set_group_digits_subtitle), settings.groupDigits, icon = Icons.Outlined.SpaceBar) { on -> set { it.copy(groupDigits = on) } }
                 GroupChoice(
@@ -98,6 +121,13 @@ fun SettingsScreen() {
                     settings.clipboardClear,
                     icon = Icons.Outlined.ContentPaste,
                 ) { v -> set { it.copy(clipboardClear = v) } }
+                GroupSwitch(stringResource(R.string.set_show_icons), stringResource(R.string.set_show_icons_subtitle), settings.showIcons, icon = Icons.Outlined.Image) { on -> set { it.copy(showIcons = on) } }
+                GroupSwitch(stringResource(R.string.set_haptics), stringResource(R.string.set_haptics_subtitle), settings.haptics, icon = Icons.Outlined.Vibration) { on -> set { it.copy(haptics = on) } }
+                GroupSwitch(stringResource(R.string.set_search_on_open), stringResource(R.string.set_search_on_open_subtitle), settings.searchOnOpen, icon = Icons.Outlined.Search) { on -> set { it.copy(searchOnOpen = on) } }
+            }
+            Group(stringResource(R.string.group_reminders)) {
+                GroupSwitch(stringResource(R.string.set_warn_time), stringResource(R.string.set_warn_time_subtitle), settings.warnTimeSync, icon = Icons.Outlined.Schedule) { on -> set { it.copy(warnTimeSync = on) } }
+                GroupSwitch(stringResource(R.string.set_backup_reminder), stringResource(R.string.set_backup_reminder_subtitle), settings.backupReminder, icon = Icons.Outlined.Backup) { on -> set { it.copy(backupReminder = on) } }
             }
             SecurityGroup(settings, ::set)
         }

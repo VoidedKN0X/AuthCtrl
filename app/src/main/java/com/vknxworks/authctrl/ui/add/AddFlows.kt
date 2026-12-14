@@ -378,5 +378,11 @@ fun formatName(context: Context, format: ImportFormat): String = context.getStri
         ImportFormat.ANDOTP -> R.string.format_andotp
         ImportFormat.GOOGLE -> R.string.format_google
         ImportFormat.URI_LIST -> R.string.format_links
+        ImportFormat.FREEOTP -> R.string.format_freeotp
+        ImportFormat.FREEOTP_PLUS -> R.string.format_freeotp_plus
+        ImportFormat.BITWARDEN -> R.string.format_bitwarden
+        ImportFormat.PROTON -> R.string.format_proton
+        ImportFormat.STRATUM -> R.string.format_stratum
+        ImportFormat.ENTE -> R.string.format_ente
     },
 )

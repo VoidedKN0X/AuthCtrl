@@ -17,6 +17,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object ImportPreviewRoute
 
 /** Entries as QR codes, to move them to another phone. Blank [uuids]: all of them; otherwise comma-separated. */
-@Serializable data class TransferRoute(val uuids: String = "")
+@Serializable data class TransferRoute(val uuids: String = "", val google: Boolean = false)
+
+/** Installed icon packs: add and remove them. */
+@Serializable data object IconPacksRoute
 
 @Serializable data object GroupsRoute

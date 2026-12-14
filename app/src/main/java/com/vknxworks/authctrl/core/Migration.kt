@@ -11,6 +11,49 @@ package com.vknxworks.authctrl.core
 object Migration {
     data class Batch(val entries: List<Entry>, val index: Int, val size: Int, val id: Int)
 
+    /** Accounts per QR code when exporting, as Aegis does (keeps each code small enough to scan easily). */
+    const val PER_CODE = 10
+
+    /**
+     * Whether Google Authenticator can take [e]: TOTP with a 30-second period or HOTP, 6 digits, SHA-1 (the same
+     * rule as Aegis's export; Google Authenticator ignores other settings and would show wrong codes).
+     */
+    fun exportable(e: Entry): Boolean {
+        val i = e.info
+        return (i.type == OtpType.HOTP || (i.type == OtpType.TOTP && i.period == 30)) && i.digits == 6 && i.algo == Algo.SHA1
+    }
+
+    /** `otpauth-migration://` links for [entries] (only the [exportable] ones), [PER_CODE] per link, one batch. */
+    fun build(entries: List<Entry>, batchId: Int = java.security.SecureRandom().nextInt(Int.MAX_VALUE)): List<String> {
+        val chunks = entries.filter { exportable(it) }.chunked(PER_CODE)
+        return chunks.mapIndexed { index, chunk ->
+            val w = ProtoWriter()
+            for (e in chunk) w.bytes(1, params(e))
+            w.varint(2, 1)
+            w.varint(3, chunks.size.toLong())
+            w.varint(4, index.toLong())
+            w.varint(5, batchId.toLong())
+            val data = java.util.Base64.getEncoder().encodeToString(w.toByteArray())
+            "${OtpUri.SCHEME_MIGRATION}://offline?data=" + java.net.URLEncoder.encode(data, "UTF-8")
+        }
+    }
+
+    private fun params(e: Entry): ByteArray {
+        val w = ProtoWriter()
+        w.bytes(1, e.info.secret)
+        w.bytes(2, e.name.toByteArray(Charsets.UTF_8))
+        w.bytes(3, e.issuer.toByteArray(Charsets.UTF_8))
+        w.varint(4, 1) // SHA1
+        w.varint(5, 1) // six digits
+        if (e.info.type == OtpType.HOTP) {
+            w.varint(6, 1)
+            w.varint(7, e.info.counter)
+        } else {
+            w.varint(6, 2)
+        }
+        return w.toByteArray()
+    }
+
     fun parse(uri: String): Batch {
         val link = Link.parse(uri.trim())
         if (link.scheme != OtpUri.SCHEME_MIGRATION) throw FormatException("Not a Google Authenticator transfer link")
@@ -130,4 +173,24 @@ internal class ProtoReader(private val b: ByteArray) {
         }
         if (i > b.size) throw FormatException("Damaged transfer data")
     }
+}
+
+/** Writes protocol buffer wire format: varints and length-delimited fields. */
+internal class ProtoWriter {
+    private val out = java.io.ByteArrayOutputStream()
+
+    private fun raw(v: Long) {
+        var x = v
+        while (true) {
+            if (x and 0x7FL.inv() == 0L) { out.write(x.toInt()); return }
+            out.write(((x and 0x7F) or 0x80).toInt())
+            x = x ushr 7
+        }
+    }
+
+    fun varint(field: Int, v: Long) { raw((field.toLong() shl 3) or 0); raw(v) }
+
+    fun bytes(field: Int, b: ByteArray) { raw((field.toLong() shl 3) or 2); raw(b.size.toLong()); out.write(b) }
+
+    fun toByteArray(): ByteArray = out.toByteArray()
 }

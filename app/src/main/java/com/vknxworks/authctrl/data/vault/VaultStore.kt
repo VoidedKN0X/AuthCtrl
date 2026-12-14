@@ -268,6 +268,20 @@ class VaultStore(context: Context) {
         return AegisFormat.encrypt(_content.value, key, passwordSlots).write()
     }
 
+    /**
+     * Whether [text] (a backup just written, read back) is an encrypted Aegis file with a password slot whose
+     * contents open with the current master key.
+     */
+    fun verifyBackup(text: String): Boolean {
+        val key = masterKey ?: return false
+        return runCatching {
+            val f = AegisFormat.parseFile(text)
+            if (!f.encrypted || f.slots.orEmpty().none { it.type == AegisFormat.SLOT_PASSWORD }) return false
+            AegisFormat.decrypt(f, key)
+            true
+        }.getOrDefault(false)
+    }
+
     /** The vault as a plain (unencrypted) Aegis file. */
     fun exportPlain(): String? = if (masterKey == null) null else AegisFormat.plain(_content.value).write()
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.authctrl.R
 import com.vknxworks.authctrl.container
+import com.vknxworks.authctrl.core.Migration
 import com.vknxworks.authctrl.core.OtpUri
 import com.vknxworks.authctrl.ui.components.CtrlSquareButton
 import com.vknxworks.authctrl.ui.components.MessageView
@@ -65,7 +67,7 @@ import kotlin.math.floor
  * (or fingerprint) first, and keeps the screen out of screenshots and the recent apps view whatever the setting.
  */
 @Composable
-fun TransferScreen(uuids: String) {
+fun TransferScreen(uuids: String, google: Boolean = false) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val content by c.vault.content.collectAsStateWithLifecycle()
@@ -74,9 +76,16 @@ fun TransferScreen(uuids: String) {
     val entries = remember(content, wanted) { if (wanted.isEmpty()) content.entries else content.entries.filter { it.uuid in wanted } }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(stringResource(R.string.transfer_title))
+        val title = stringResource(if (google) R.string.google_export_title else R.string.transfer_title)
+        ScreenTopBar(title)
         when {
-            !confirmed -> ReauthDialog(stringResource(R.string.transfer_title), onDismiss = { nav.back() }, onConfirmed = { confirmed = true })
+            !confirmed -> ReauthDialog(title, onDismiss = { nav.back() }, onConfirmed = { confirmed = true })
+            google -> {
+                val links = remember(entries) { Migration.build(entries) }
+                val skipped = entries.count { !Migration.exportable(it) }
+                if (links.isEmpty()) MessageView(Icons.Outlined.QrCode2, stringResource(R.string.google_export_nothing))
+                else GooglePager(links, skipped)
+            }
             entries.isEmpty() -> MessageView(Icons.Outlined.QrCode2, stringResource(R.string.transfer_nothing))
             else -> TransferPager(entries)
         }
@@ -112,6 +121,45 @@ private fun TransferPager(entries: List<com.vknxworks.authctrl.core.Entry>) {
             })
             SectionLabel(stringResource(R.string.transfer_page, pager.currentPage + 1, entries.size))
             CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowForward, stringResource(R.string.transfer_next), enabled = pager.currentPage < entries.size - 1, onClick = {
+                scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+            })
+        }
+    }
+}
+
+/** Google Authenticator's transfer QR codes, 10 accounts per code, scanned one after the other. */
+@Composable
+private fun GooglePager(links: List<String>, skipped: Int) {
+    DisposableEffect(Unit) {
+        AppLock.secureScreens++
+        onDispose { AppLock.secureScreens-- }
+    }
+    val pager = rememberPagerState { links.size }
+    val scope = rememberCoroutineScope()
+    Column(Modifier.fillMaxSize().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        WarningCard(stringResource(R.string.transfer_warning), Icons.Outlined.WarningAmber, Modifier.padding(horizontal = Gutter, vertical = 8.dp))
+        Text(
+            stringResource(R.string.google_export_how) + if (skipped > 0) "\n" + pluralStringResource(R.plurals.google_export_skipped, skipped, skipped) else "",
+            style = MaterialTheme.typography.bodyMedium,
+            color = CtrlColors.Muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = Gutter),
+        )
+        HorizontalPager(pager, Modifier.weight(1f)) { page ->
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = Gutter),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                QrImage(links[page], stringResource(R.string.google_export_qr_description, page + 1, links.size), Modifier.widthIn(max = 360.dp).fillMaxWidth())
+            }
+        }
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.transfer_previous), enabled = pager.currentPage > 0, onClick = {
+                scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+            })
+            SectionLabel(stringResource(R.string.transfer_page, pager.currentPage + 1, links.size))
+            CtrlSquareButton(Icons.AutoMirrored.Outlined.ArrowForward, stringResource(R.string.transfer_next), enabled = pager.currentPage < links.size - 1, onClick = {
                 scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
             })
         }

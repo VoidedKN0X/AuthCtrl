@@ -58,6 +58,23 @@ enum class SortOrder(@StringRes val label: Int, val order: ListOrder) {
     ISSUER_ZA(R.string.sort_issuer_za, ListOrder.ISSUER_ZA),
     ACCOUNT_AZ(R.string.sort_account_az, ListOrder.ACCOUNT_AZ),
     ACCOUNT_ZA(R.string.sort_account_za, ListOrder.ACCOUNT_ZA),
+    USAGE(R.string.sort_usage, ListOrder.USAGE),
+    LAST_USED(R.string.sort_last_used, ListOrder.LAST_USED),
+}
+
+/** What tapping an account does (Aegis's "Copy" setting). */
+enum class CopyBehavior(@StringRes val label: Int) {
+    TAP(R.string.copy_tap),
+    DOUBLE_TAP(R.string.copy_double_tap),
+    NEVER(R.string.copy_never),
+}
+
+/** How long a tapped code stays visible with Tap to reveal. */
+enum class RevealTime(@StringRes val label: Int, val millis: Long) {
+    SECONDS_10(R.string.reveal_10s, 10_000L),
+    SECONDS_30(R.string.reveal_30s, 30_000L),
+    MINUTE_1(R.string.reveal_1m, 60_000L),
+    MINUTES_2(R.string.reveal_2m, 120_000L),
 }
 
 /** When automatic backups are made. */
@@ -93,6 +110,29 @@ data class AppSettings(
     val lastBackupAt: Long = 0L,
     /** True when the last automatic backup failed (shown until the next one works). */
     val lastBackupFailed: Boolean = false,
+    /** Copy on a single tap (default), on a double tap, or never by tapping (only from the menu). */
+    val copyBehavior: CopyBehavior = CopyBehavior.TAP,
+    /** Leave AuthCtrl (go to the previous app) right after copying a code. */
+    val minimizeOnCopy: Boolean = false,
+    val revealTime: RevealTime = RevealTime.SECONDS_30,
+    /** A tapped account stays highlighted and the others are dimmed, until it's tapped again. */
+    val highlightOnTap: Boolean = false,
+    /** A tapped account's code stays as it was when tapped (paused) until it's tapped again. */
+    val pauseFocused: Boolean = false,
+    /** A short buzz when a code is copied or an account is touched and held. */
+    val haptics: Boolean = true,
+    /** Account pictures (icons); off shows only letter tiles. */
+    val showIcons: Boolean = true,
+    /** Warn on the Codes tab when the phone's automatic date and time is off (codes depend on the clock). */
+    val warnTimeSync: Boolean = true,
+    /** Remind on the Codes tab when changes aren't in any backup or export yet (only while automatic backups are off). */
+    val backupReminder: Boolean = true,
+    /** Changes were made since the last backup or export. */
+    val unbackedChanges: Boolean = false,
+    /** Open the search field when AuthCtrl opens. */
+    val searchOnOpen: Boolean = false,
+    /** Suggest a picture from the installed icon packs when adding or importing accounts. */
+    val suggestIcons: Boolean = true,
 )
 
 class SettingsRepository(private val context: Context, scope: CoroutineScope) {
@@ -113,6 +153,18 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val backupsKept = intPreferencesKey("backups_kept")
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val lastBackupFailed = booleanPreferencesKey("last_backup_failed")
+        val copyBehavior = stringPreferencesKey("copy_behavior")
+        val minimizeOnCopy = booleanPreferencesKey("minimize_on_copy")
+        val revealTime = stringPreferencesKey("reveal_time")
+        val highlight = booleanPreferencesKey("highlight_on_tap")
+        val pause = booleanPreferencesKey("pause_focused")
+        val haptics = booleanPreferencesKey("haptics")
+        val showIcons = booleanPreferencesKey("show_icons")
+        val warnTimeSync = booleanPreferencesKey("warn_time_sync")
+        val backupReminder = booleanPreferencesKey("backup_reminder")
+        val unbacked = booleanPreferencesKey("unbacked_changes")
+        val searchOnOpen = booleanPreferencesKey("search_on_open")
+        val suggestIcons = booleanPreferencesKey("suggest_icons")
     }
 
     /** The saved settings; if the settings file can't be read, the defaults instead of a crash. */
@@ -157,6 +209,18 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             backupsKept = (this[K.backupsKept] ?: d.backupsKept).coerceIn(1, 100),
             lastBackupAt = this[K.lastBackupAt] ?: d.lastBackupAt,
             lastBackupFailed = this[K.lastBackupFailed] ?: d.lastBackupFailed,
+            copyBehavior = enumOr(this[K.copyBehavior], d.copyBehavior),
+            minimizeOnCopy = this[K.minimizeOnCopy] ?: d.minimizeOnCopy,
+            revealTime = enumOr(this[K.revealTime], d.revealTime),
+            highlightOnTap = this[K.highlight] ?: d.highlightOnTap,
+            pauseFocused = this[K.pause] ?: d.pauseFocused,
+            haptics = this[K.haptics] ?: d.haptics,
+            showIcons = this[K.showIcons] ?: d.showIcons,
+            warnTimeSync = this[K.warnTimeSync] ?: d.warnTimeSync,
+            backupReminder = this[K.backupReminder] ?: d.backupReminder,
+            unbackedChanges = this[K.unbacked] ?: d.unbackedChanges,
+            searchOnOpen = this[K.searchOnOpen] ?: d.searchOnOpen,
+            suggestIcons = this[K.suggestIcons] ?: d.suggestIcons,
         )
     }
 
@@ -181,6 +245,18 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
                 p[K.backupsKept] = s.backupsKept
                 p[K.lastBackupAt] = s.lastBackupAt
                 p[K.lastBackupFailed] = s.lastBackupFailed
+                p[K.copyBehavior] = s.copyBehavior.name
+                p[K.minimizeOnCopy] = s.minimizeOnCopy
+                p[K.revealTime] = s.revealTime.name
+                p[K.highlight] = s.highlightOnTap
+                p[K.pause] = s.pauseFocused
+                p[K.haptics] = s.haptics
+                p[K.showIcons] = s.showIcons
+                p[K.warnTimeSync] = s.warnTimeSync
+                p[K.backupReminder] = s.backupReminder
+                p[K.unbacked] = s.unbackedChanges
+                p[K.searchOnOpen] = s.searchOnOpen
+                p[K.suggestIcons] = s.suggestIcons
             }
         } catch (e: IOException) {
             // Nothing to do: the settings stay as they were.

@@ -44,12 +44,15 @@ import com.vknxworks.authctrl.ui.components.CtrlButton
 import com.vknxworks.authctrl.ui.components.MessageView
 import com.vknxworks.authctrl.ui.components.ScreenTopBar
 import com.vknxworks.authctrl.ui.components.SectionLabel
+import com.vknxworks.authctrl.ui.components.SwitchInput
 import com.vknxworks.authctrl.ui.components.WarningCard
 import com.vknxworks.authctrl.ui.nav.LocalNavigator
 import com.vknxworks.authctrl.ui.theme.CtrlColors
 import com.vknxworks.authctrl.ui.theme.Gutter
 import com.vknxworks.authctrl.ui.theme.glass
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What a scan, link or file brought in: pick the entries to add. Ones already in AuthCtrl start unticked. */
 @Composable
@@ -78,6 +81,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.ImportList(result: co
     val scope = rememberCoroutineScope()
     val vault by c.vault.content.collectAsStateWithLifecycle()
     var saving by remember { mutableStateOf(false) }
+    val packs by c.iconPacks.packs.collectAsStateWithLifecycle()
+    var withIcons by remember { mutableStateOf(c.settings.settings.value.suggestIcons) }
     run {
         val duplicates = remember(result) { result.entries.map { Arrange.isDuplicate(vault.entries, it) } }
         var picked by remember(result) { mutableStateOf(result.entries.indices.filter { !duplicates[it] }.toSet()) }
@@ -121,6 +126,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.ImportList(result: co
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SectionLabel(typeLabel(e.info.type))
                             if (duplicates[i]) SectionLabel(stringResource(R.string.import_duplicate), color = CtrlColors.Warning)
+                            val groupNames = e.groups.mapNotNull { id -> result.groups.firstOrNull { it.uuid == id }?.name }
+                            if (groupNames.isNotEmpty()) SectionLabel(groupNames.joinToString(", "), color = CtrlColors.AccentText)
                         }
                     }
                     Checkbox(
@@ -132,14 +139,22 @@ private fun androidx.compose.foundation.layout.ColumnScope.ImportList(result: co
             }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Gutter, vertical = 12.dp)) {
+            if (packs.isNotEmpty() && result.entries.any { it.icon == null }) {
+                SwitchInput(stringResource(R.string.import_icons), withIcons, stringResource(R.string.import_icons_subtitle)) { withIcons = it }
+            }
             CtrlButton(
                 pluralStringResource(R.plurals.import_add, picked.size, picked.size),
                 enabled = picked.isNotEmpty() && !saving,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     saving = true
-                    val chosen = result.entries.filterIndexed { i, _ -> i in picked }
+                    val picks = result.entries.filterIndexed { i, _ -> i in picked }
+                    val assign = withIcons && packs.isNotEmpty()
                     scope.launch {
+                        // Accounts without a picture get the best match from the icon packs (Aegis's matching rule).
+                        val chosen = if (!assign) picks else withContext(Dispatchers.IO) {
+                            picks.map { e -> if (e.icon != null) e else e.copy(icon = c.iconPacks.firstSuggestion(e.issuer.ifBlank { e.name })) }
+                        }
                         val ok = runCatching { c.vault.update { Arrange.merge(it, chosen, result.groups) } }.isSuccess
                         saving = false
                         if (ok) {
