@@ -67,12 +67,12 @@ enum class BackupWhen(@StringRes val label: Int) {
 }
 
 data class AppSettings(
-    val lockTimeout: LockTimeout = LockTimeout.MINUTE_1,
+    val lockTimeout: LockTimeout = LockTimeout.IMMEDIATELY,
     /** Lock as soon as the screen turns off. */
     val lockOnScreenOff: Boolean = true,
     val passwordReminder: PasswordReminder = PasswordReminder.TWO_WEEKS,
-    /** "Hide in screenshots": FLAG_SECURE. Off by default, as in every Ctrl app (the lock screen is always hidden). */
-    val hideScreenshots: Boolean = false,
+    /** "Hide in screenshots": FLAG_SECURE. On by default in AuthCtrl (owner's choice for an authenticator; the other Ctrl apps default to off). */
+    val hideScreenshots: Boolean = true,
     /** "Hide in recent apps": a blank Recents card. Off by default, as in every Ctrl app. */
     val hideRecents: Boolean = false,
     /** Codes show as dots until tapped. */

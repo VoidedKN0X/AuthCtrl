@@ -20,7 +20,8 @@ Offline two-factor authenticator (TOTP, HOTP, Steam, Yandex, mOTP) in the VKNXWo
 - **Vault format compatibility with Aegis is a feature.** New password slots use exactly Aegis's scrypt parameters (N=2^15, r=8, p=1). Backups and exports contain only password slots (`VaultFile.forExport()`); the biometric slot only works on this phone. Don't add fields Aegis would reject; keep `db` version 3 and file version 1.
 - **Never store the password or the master key** outside memory; `VaultStore.close()` wipes the key on every lock. Writes go through a temp file and one rename.
 - Showing secrets (QR transfer) and plain exports ask for the password or fingerprint again (`ReauthDialog`) and set `AppLock.secureScreens`, which forces FLAG_SECURE.
-- **Hide in screenshots / Hide in recent apps are off by default** (series rule). The lock and set-up screens and QR codes are always secure.
+- **Hide in screenshots is ON by default** in AuthCtrl (owner's choice, Dec 2026; an exception to the series rule). Hide in recent apps stays off by default. The lock and set-up screens and QR codes are always secure.
+- **Lock again defaults to "immediately"** (owner's choice): leaving the app locks it, except trips the app starts itself (file picker, camera permission, fingerprint prompt).
 - "Forgot password?" can only wipe the vault (after the phone's screen lock), never bypass it. Easter eggs are visual only.
 - Importers: only formats with sample files in `app/src/test/resources/importers` (from the Aegis repo, GPL-3.0). Add a test with every importer change.
 

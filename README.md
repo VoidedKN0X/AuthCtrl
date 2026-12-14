@@ -59,12 +59,12 @@ Touch and hold an account for copy, edit, favourite, move, QR code and delete. S
 
 - **The vault is always encrypted** with AES-256-GCM under a random 256-bit master key. The master key is stored only wrapped ("slots", as in Aegis and LUKS): once by a key made from your password with **scrypt** (N = 2^15, r = 8, p = 1, a random 256-bit salt; the same parameters as Aegis), and, if you turn it on, once by a key in the phone's secure hardware (Android Keystore) that only works right after a **strong biometric** match and stops working when a fingerprint is added to the phone.
 - **Locked means locked:** while AuthCtrl is locked, the master key and your accounts are wiped from memory. Nothing of the app is shown behind the lock screen.
-- **Lock again:** after 1 minute away by default (or as soon as you leave, after 5 or 15 minutes, 1 hour, or only on restart), and whenever the screen turns off (a setting, on by default).
+- **Lock again:** as soon as you leave the app by default (or after 1, 5 or 15 minutes, 1 hour, or only on restart), and whenever the screen turns off (a setting, on by default).
 - **Password reminder:** every two weeks by default (or weekly, monthly, never) the lock screen asks for your password instead of the fingerprint, so you don't forget it.
 - **Wrong passwords:** after 5 tries you wait 30 seconds, doubling up to 15 minutes. Restarting the app or the phone, or changing the clock, doesn't skip the wait.
 - **Forgot your password?** It can't be recovered, by anyone. The lock screen offers to delete the vault and start again, after confirming with your phone's screen lock. Your backups stay in their folder but need the old password too.
 - **Showing secrets** (an account as a QR code, a plain export) asks for your password or fingerprint again. QR codes and the lock screen are always kept out of screenshots and the recent-apps view.
-- **Hide in screenshots** and **Hide in recent apps** are off by default, as in every Ctrl app; turn them on under **Settings > Privacy and security** to keep your codes out of screenshots and the recent-apps view as well.
+- **Hide in screenshots** is on by default in AuthCtrl, so your codes stay out of screenshots, screen recordings and the recent-apps preview. **Hide in recent apps** (a blank card in Recents) is off by default. Both are under **Settings > Privacy and security**.
 
 ## Is it safe to install?
 
