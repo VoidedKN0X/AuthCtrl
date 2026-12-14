@@ -106,9 +106,11 @@ kotlin {
 // Google-free: no Google library may reach the APK, not even transitively (CI checks it). profileinstaller
 // (baseline-profile installation, not needed for an offline app) is left out. The one exception CI allows is
 // com.google.guava:listenablefuture, a jar with a single Java interface that CameraX's API is written against;
-// it contains no Google service or code that runs anything. Full Guava is kept out.
+// it contains no Google service or code that runs anything. Full Guava is kept out, and so are AutoValue's
+// annotations, which CameraX lists as a dependency but only uses at its own compile time.
 configurations.configureEach {
     exclude(group = "androidx.profileinstaller", module = "profileinstaller")
+    exclude(group = "com.google.auto.value", module = "auto-value-annotations")
     exclude(group = "com.google.guava", module = "guava")
     exclude(group = "com.google.guava", module = "failureaccess")
 }
