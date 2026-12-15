@@ -28,6 +28,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // An authenticator's screens are never offered to an autofill service: no "save password?" for the app lock's
+        // password, a secret key or a backup password, and nothing filled into them.
+        window.decorView.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         val c = container
         // Hidden from screenshots until the saved settings say otherwise, and no frame drawn before they're in.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
