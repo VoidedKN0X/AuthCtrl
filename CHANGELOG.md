@@ -4,6 +4,19 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.2 (2026-12-16)
+
+Checked on phones with a debug build and made-up accounts before this release was published: creating the vault, adding accounts from otpauth:// links (also one opened before the vault existed), the codes list, the vault page, Back, the app being closed by Android in the background, large text and display size, landscape and every language.
+
+### Fixed
+- **Back tapped twice quickly** (for example on Settings or the profile page) no longer closes the main screen too: it used to leave an empty screen with only the tab bar until you switched tabs.
+- **Switch explanations in Settings are never cut short.** With larger text or a longer translation they ended in "…" after three lines; they now show in full.
+
+### Changed
+- **Large text and display size:** every tab in the tab bar keeps its full size, and the selected tab shows its name only when it fits whole (otherwise just its icon). Empty and error messages keep clear of the tab bar and scroll when they don't fit.
+- **Landscape:** screens keep clear of side navigation buttons and the camera cutout on phones that have them at the side.
+- **Other apps' autofill** (a password manager) is no longer offered AuthCtrl's screens, so it doesn't propose to save the vault password, a secret key or a backup password as a login.
+
 ## v0.2.1 (2026-12-15)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.
