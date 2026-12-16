@@ -426,17 +426,28 @@ fun ReauthDialog(title: String, onDismiss: () -> Unit, onConfirmed: () -> Unit) 
     var password by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
     var wrong by remember { mutableStateOf(false) }
+    var lockout by remember { mutableLongStateOf(c.vault.lockoutRemaining()) }
     val bio = remember { c.vault.biometricEnabled && AppLock.biometricAvailable(context) }
 
     fun check() {
-        if (checking || password.isEmpty()) return
+        if (checking || password.isEmpty() || lockout > 0) return
         val chars = password.toCharArray()
         checking = true
         scope.launch {
             val ok = withContext(Dispatchers.Default) { c.vault.checkPassword(chars) }
             chars.fill(' ')
             checking = false
-            if (ok) onConfirmed() else wrong = true
+            if (ok) onConfirmed() else {
+                wrong = true
+                // Too many wrong tries start the same waiting time as on the lock screen.
+                lockout = c.vault.lockoutRemaining()
+            }
+        }
+    }
+    LaunchedEffect(lockout > 0) {
+        while (lockout > 0) {
+            kotlinx.coroutines.delay(1000)
+            lockout = c.vault.lockoutRemaining()
         }
     }
 
@@ -454,8 +465,9 @@ fun ReauthDialog(title: String, onDismiss: () -> Unit, onConfirmed: () -> Unit) 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.reauth_body), style = MaterialTheme.typography.bodyMedium)
-                PasswordField(password, { password = it; wrong = false }, stringResource(R.string.lock_password), enabled = !checking, onDone = ::check)
-                if (wrong) Text(stringResource(R.string.lock_wrong_password), color = CtrlColors.Error, style = MaterialTheme.typography.bodySmall)
+                PasswordField(password, { password = it; wrong = false }, stringResource(R.string.lock_password), enabled = !checking && lockout == 0L, onDone = ::check)
+                if (lockout > 0) Text(stringResource(R.string.lock_too_many, ((lockout + 999) / 1000).toInt()), color = CtrlColors.Error, style = MaterialTheme.typography.bodySmall)
+                else if (wrong) Text(stringResource(R.string.lock_wrong_password), color = CtrlColors.Error, style = MaterialTheme.typography.bodySmall)
                 if (bio) {
                     TextButton(onClick = ::fingerprint) {
                         Icon(Icons.Outlined.Fingerprint, null, Modifier.size(18.dp), tint = CtrlColors.AccentText)
@@ -466,7 +478,7 @@ fun ReauthDialog(title: String, onDismiss: () -> Unit, onConfirmed: () -> Unit) 
             }
         },
         confirmButton = {
-            TextButton(onClick = ::check, enabled = !checking && password.isNotEmpty()) {
+            TextButton(onClick = ::check, enabled = !checking && password.isNotEmpty() && lockout == 0L) {
                 if (checking) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.reauth_confirm))
             }
         },

@@ -118,6 +118,13 @@ object Otp {
 
     fun step(unixSeconds: Long, period: Int): Long = Math.floorDiv(unixSeconds, period.toLong())
 
+    /**
+     * The first second of [step] for a time-based [info] (0 for a counter-based one, which ignores the time): what
+     * [code] gives for it is the code for the whole step. Lets a screen make the code once per step instead of from
+     * a running clock.
+     */
+    fun stepStart(info: OtpInfo, step: Long): Long = if (info.type.timeBased) step * info.period else 0L
+
     fun hmac(algo: Algo, key: ByteArray, counter: Long): ByteArray {
         val mac = Mac.getInstance(algo.hmac)
         mac.init(SecretKeySpec(key, "RAW"))

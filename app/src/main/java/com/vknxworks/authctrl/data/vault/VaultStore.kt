@@ -93,7 +93,7 @@ class VaultStore(context: Context) {
         val vault = readFile() ?: return Result.Damaged
         val key = AegisFormat.unlockWithPassword(vault, password)
         if (key == null) {
-            if (fails >= MAX_TRIES) startLockout((30_000L shl ((fails - MAX_TRIES) / MAX_TRIES).coerceAtMost(5)).coerceAtMost(900_000L))
+            startLockoutIfDue(fails)
             return Result.Wrong
         }
         return open(vault, key).also {
@@ -104,18 +104,36 @@ class VaultStore(context: Context) {
         }
     }
 
-    /** Checks [password] without changing anything (for showing secrets and plain exports). Slow; off the main thread. */
+    /**
+     * Checks [password] without opening anything (for showing secrets, plain exports and changing the password).
+     * Wrong tries count exactly as on the lock screen and start the same waiting time (see [lockoutRemaining]):
+     * someone holding the unlocked app can't guess the password here without limit. Slow; off the main thread.
+     */
     fun checkPassword(password: CharArray): Boolean {
         if (lockoutRemaining() > 0) return false
+        // A vault file that can't be read is not a wrong guess.
         val vault = readFile() ?: return false
+        // Counted before it's checked, so ending the app during the check doesn't give a free try.
+        val fails = failedAttempts + 1
+        failedAttempts = fails
         val key = AegisFormat.unlockWithPassword(vault, password) ?: run {
-            failedAttempts = failedAttempts + 1
+            startLockoutIfDue(fails)
             return false
         }
         val same = masterKey?.contentEquals(key) == true
         key.fill(0)
-        if (same) markPasswordUsed()
+        if (same) {
+            failedAttempts = 0
+            markPasswordUsed()
+        } else {
+            startLockoutIfDue(fails)
+        }
         return same
+    }
+
+    /** From the fifth wrong try in a row: 30 s, doubling every five more, at most 15 minutes. */
+    private fun startLockoutIfDue(fails: Int) {
+        if (fails >= MAX_TRIES) startLockout(lockoutMillis(fails))
     }
 
     /** Replaces the password. The master key stays, so nothing else changes. Slow; off the main thread. */
@@ -370,6 +388,10 @@ class VaultStore(context: Context) {
         private const val AES_GCM = "AES/GCM/NoPadding"
         private const val BIO_ALIAS = "authctrl_vault_biometric"
         private const val MAX_TRIES = 5
+
+        /** The waiting time after [fails] wrong tries in a row (0 below five). */
+        internal fun lockoutMillis(fails: Int): Long =
+            if (fails < MAX_TRIES) 0L else (30_000L shl ((fails - MAX_TRIES) / MAX_TRIES).coerceAtMost(5)).coerceAtMost(900_000L)
 
         private const val K_BIO = "biometric"
         private const val K_PASSWORD_AT = "password_used_at"

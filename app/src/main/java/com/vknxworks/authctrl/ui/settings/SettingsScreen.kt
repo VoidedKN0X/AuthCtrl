@@ -203,7 +203,8 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
             old.fill(' ')
             if (!ok) {
                 busy = false
-                error = context.getString(R.string.lock_wrong_password)
+                val wait = c.vault.lockoutRemaining()
+                error = if (wait > 0) context.getString(R.string.lock_too_many, ((wait + 999) / 1000).toInt()) else context.getString(R.string.lock_wrong_password)
                 return@launch
             }
             val saved = withContext(Dispatchers.Default) { runCatching { c.vault.changePassword(new) }.getOrDefault(false) }

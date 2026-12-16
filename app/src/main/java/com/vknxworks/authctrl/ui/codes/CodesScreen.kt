@@ -67,6 +67,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.State
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -97,12 +99,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.vknxworks.authctrl.R
 import com.vknxworks.authctrl.container
 import com.vknxworks.authctrl.core.Arrange
 import com.vknxworks.authctrl.core.Entry
 import com.vknxworks.authctrl.core.Otp
+import com.vknxworks.authctrl.core.OtpInfo
 import com.vknxworks.authctrl.core.OtpType
 import com.vknxworks.authctrl.core.VaultContent
 import com.vknxworks.authctrl.data.settings.AppSettings
@@ -169,12 +175,20 @@ fun CodesScreen() {
     val eggText = stringResource(R.string.egg_codes)
     val eggEmpty = stringResource(R.string.egg_empty)
 
-    // One clock for the whole list: codes change on the step, the rings move smoothly.
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(200)
+    // One clock for the whole list: codes change on the step, the rings move smoothly. Nothing reads it while
+    // composing: each card follows it from the side (see [rememberFollowing]) for what it shows (the code once per
+    // period, the seconds once a second) and the rings read it only while drawing, each in a layer of its own, so a
+    // tick redraws seven small rings and nothing else: no recomposition, no card drawn again. It stands still while
+    // the app isn't on screen.
+    val clock = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by clock
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(200)
+            }
         }
     }
     // Codes depend on the clock: warn when the phone doesn't set its time automatically (checked every 30 s).
@@ -396,12 +410,15 @@ fun CodesScreen() {
                     val dragging = dragKey == e.uuid
                     val focusedHere = focused == e.uuid
                     val handleDescription = stringResource(R.string.reorder_handle, e.title)
+                    val pausedHere = settings.pauseFocused && focusedHere
+                    // Hidden again once its reveal time is over: follows the clock without recomposing on every tick.
+                    val hidden by rememberFollowing(e.uuid, settings.tapToReveal, revealed) { settings.tapToReveal && (revealed[e.uuid] ?: 0L) < clock.longValue }
                     EntryCard(
                         entry = e,
-                        now = if (settings.pauseFocused && focusedHere) focusedAt else now,
-                        paused = settings.pauseFocused && focusedHere,
+                        now = if (pausedHere) ({ focusedAt }) else ({ clock.longValue }),
+                        paused = pausedHere,
                         settings = settings,
-                        hidden = settings.tapToReveal && (revealed[e.uuid] ?: 0L) < now,
+                        hidden = hidden,
                         dimmed = settings.highlightOnTap && focused != null && !focusedHere,
                         highlighted = settings.highlightOnTap && focusedHere,
                         onTap = { tap(e) },
@@ -578,16 +595,34 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.TabInk else CtrlColors.Text, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) PulseColors.TabInk else CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/**
+ * What [calc] gives, kept up to date from outside the composition: it is worked out again whenever state it reads
+ * changes (the list's clock, five times a second), but whoever reads the result is only recomposed when the result
+ * itself is different. (A derivedStateOf would give the same value, but makes Compose walk down to every reader on
+ * each tick to find that nothing changed: with a list of codes that was most of the work of a frame.)
+ */
+@Composable
+private fun <T> rememberFollowing(vararg keys: Any?, calc: () -> T): State<T> {
+    val latest by rememberUpdatedState(calc)
+    val state = remember(*keys) { mutableStateOf(calc()) }
+    LaunchedEffect(state) { snapshotFlow { latest() }.collect { state.value = it } }
+    return state
+}
+
+/** A code and its ring turn to the warning colour for this many last seconds. */
+private const val WARN_SECONDS = 5L
 
 /** One entry: picture, service, account, the code and its countdown ring (or the next-code button for HOTP). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EntryCard(
     entry: Entry,
-    now: Long,
+    /** The time the card shows, read where it's needed (see the clock in [CodesScreen]); not a value, so a tick doesn't recompose the card. */
+    now: () -> Long,
     paused: Boolean,
     settings: AppSettings,
     hidden: Boolean,
@@ -602,10 +637,13 @@ private fun EntryCard(
 ) {
     val info = entry.info
     val timeBased = info.type.timeBased
-    val step = if (timeBased) Otp.step(now / 1000, info.period) else info.counter
-    val code = remember(entry, step) { runCatching { Otp.code(info, now / 1000) }.getOrNull() }
-    val next = if (settings.showNextCode && timeBased && !paused) remember(entry, step) { runCatching { Otp.code(info, now / 1000 + info.period) }.getOrNull() } else null
-    val (seconds, fraction) = if (timeBased) Otp.remaining(info, now) else (0L to 0f)
+    val clock by rememberUpdatedState(now)
+    // Changes once per period (time-based) or with the counter: the only moment the code text is laid out again.
+    val step by rememberFollowing(info) { if (timeBased) Otp.step(clock() / 1000, info.period) else info.counter }
+    val code = remember(entry, step) { runCatching { Otp.code(info, Otp.stepStart(info, step)) }.getOrNull() }
+    val next = if (settings.showNextCode && timeBased && !paused) remember(entry, step) { runCatching { Otp.code(info, Otp.stepStart(info, step + 1)) }.getOrNull() } else null
+    // The code turns to the warning colour for its last five seconds: changes twice per period.
+    val ending by rememberFollowing(info, paused) { timeBased && !paused && Otp.remaining(info, clock()).first <= WARN_SECONDS }
     val shown = when {
         code == null -> stringResource(R.string.code_unavailable)
         hidden -> {
@@ -648,8 +686,10 @@ private fun EntryCard(
             Text(
                 shown,
                 style = CtrlType.Readout.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.SemiBold),
-                color = if (timeBased && !paused && seconds <= 5) CtrlColors.Warning else CtrlColors.AccentText,
-                maxLines = 1,
+                color = if (ending) CtrlColors.Warning else CtrlColors.AccentText,
+                // A code has to stay whole: with large text or eight digits it gets smaller before it's ever cut.
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 30.sp, stepSize = 1.sp),
             )
             if (next != null && !hidden) {
                 Text(
@@ -665,18 +705,28 @@ private fun EntryCard(
             paused -> Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.Pause, stringResource(R.string.code_paused), tint = CtrlColors.AccentText)
             }
-            timeBased -> CountdownRing(fraction, seconds)
+            timeBased -> CountdownRing(info, clock)
             else -> CtrlSquareButton(Icons.Outlined.Refresh, stringResource(R.string.code_next_hotp), onClick = onNextHotp, size = 40.dp)
         }
     }
 }
 
+/**
+ * The seconds left and the ring around them. The number recomposes once a second; the arc reads the clock only while
+ * drawing, so its movement costs a redraw of this ring and nothing else.
+ */
 @Composable
-private fun CountdownRing(fraction: Float, seconds: Long) {
+private fun CountdownRing(info: OtpInfo, now: () -> Long) {
     val track = CtrlColors.ProgressTrack
-    val color = if (seconds <= 5) CtrlColors.Warning else CtrlColors.AccentText
+    val clock by rememberUpdatedState(now)
+    val seconds by rememberFollowing(info) { Otp.remaining(info, clock()).first }
+    val warning = CtrlColors.Warning
+    val normal = CtrlColors.AccentText
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(36.dp)) {
+        // A layer of its own: when the arc moves, only this small layer is drawn again, not the card around it.
+        Canvas(Modifier.size(36.dp).graphicsLayer()) {
+            val (left, fraction) = Otp.remaining(info, clock())
+            val color = if (left <= WARN_SECONDS) warning else normal
             val stroke = 3.5.dp.toPx()
             val inset = stroke / 2
             val arcSize = Size(size.width - stroke, size.height - stroke)

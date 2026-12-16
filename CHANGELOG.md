@@ -4,6 +4,19 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.3 (2026-12-16)
+
+Checked on a test phone (Galaxy S9, Android 16) before this release: updating from 0.2.2 with a vault (accounts kept), the codes list in large text, landscape, light mode and Dutch, German and French, wrong passwords in the "confirm it's you" dialog, and frame timings of the codes list with an optimised build before and after.
+
+### Security
+- **Wrong passwords in the "confirm it's you" dialog now start the waiting time.** The dialog that asks for your password before an unencrypted export, a transfer by QR code or a password change counted wrong tries but never made you wait, so someone holding the unlocked app could keep guessing. From the fifth wrong try it now waits 30 seconds, doubling up to 15 minutes, exactly like the lock screen (and the two count together).
+
+- **Release checks.** Every release build now also fails when the app would ask for a permission that isn't on its reviewed list, when one of its libraries has a known vulnerability, or when a logging call slips into the app. Releases are signed with APK Signature Scheme v3 next to v2, with the same key as before (it installs as a normal update); v3 is what would let the key be replaced one day without reinstalling.
+
+### Fixed
+- **The codes list no longer stutters.** Five times a second the whole list was worked out and drawn again just to move the countdown rings. Now only the rings are redrawn; a code is worked out once per period and the seconds once a second. On the test phone the work per tick on the main thread went from about 22 ms to under 10 ms (typically from 20 ms to 3 ms).
+- **A code is never cut off.** With large text or an eight-digit code it gets smaller until it fits; names that are too long end in "…".
+
 ## v0.2.2 (2026-12-16)
 
 Checked on phones with a debug build and made-up accounts before this release was published: creating the vault, adding accounts from otpauth:// links (also one opened before the vault existed), the codes list, the vault page, Back, the app being closed by Android in the background, large text and display size, landscape and every language.

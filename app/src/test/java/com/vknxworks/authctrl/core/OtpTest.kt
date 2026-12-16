@@ -107,6 +107,31 @@ class OtpTest {
         for ((t, code) in expected) assertEquals(code, Otp.code(OtpInfo(OtpType.STEAM, secret, Algo.SHA1, 5, 30), t))
     }
 
+    /** The codes screen makes a code once per step, from the step's first second: the same code as at any moment in it. */
+    @Test
+    fun stepStartGivesTheCodeOfTheWholeStep() {
+        val infos = listOf(
+            OtpInfo(OtpType.TOTP, seed20, Algo.SHA1, 6, 30),
+            OtpInfo(OtpType.TOTP, seed32, Algo.SHA256, 8, 60),
+            OtpInfo(OtpType.TOTP, seed20, Algo.SHA1, 6, 7),
+            OtpInfo(OtpType.STEAM, Base32.decode("JRZCL47CMXVOQMNPZR2F7J4RGI"), Algo.SHA1, 5, 30),
+            OtpInfo(OtpType.MOTP, Hex.decode("bbb1912bb5c515be"), Algo.MD5, 6, 10, pin = "9999"),
+            OtpInfo(OtpType.YANDEX, Yandex.parseSecret(Base32.decode("LA2V6KMCGYMWWVEW64RNP3JA3IAAAAAAHTSG4HRZPI")), Algo.SHA256, 8, 30, pin = "7586"),
+        )
+        for (info in infos) {
+            for (t in listOf(0L, 1L, 29L, 30L, 59L, 1581064020L, 1659540022L, 1765843199L, 1765843200L, 1765843217L)) {
+                val step = Otp.step(t, info.period)
+                assertEquals("$info at $t", Otp.code(info, t), Otp.code(info, Otp.stepStart(info, step)))
+                // The "next code" line: the step after this one.
+                assertEquals("$info next at $t", Otp.code(info, t + info.period), Otp.code(info, Otp.stepStart(info, step + 1)))
+            }
+        }
+        // Counter-based: the time plays no part.
+        val hotp = OtpInfo(OtpType.HOTP, seed20, Algo.SHA1, 6, 30, 3)
+        assertEquals(0L, Otp.stepStart(hotp, 3))
+        assertEquals("969429", Otp.code(hotp, Otp.stepStart(hotp, hotp.counter)))
+    }
+
     @Test
     fun remainingTime() {
         val info = OtpInfo(OtpType.TOTP, seed20, Algo.SHA1, 6, 30)
