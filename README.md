@@ -45,28 +45,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X/AuthCtrl` in Obtainium by hand.
 
-## Getting started
-
-1. **Choose a password** of at least 8 characters, and turn on fingerprint unlock if you like. **Write the password down somewhere safe: it can't be recovered.**
-2. **Moving from another app?** On the **Vault** tab, tap **Import from a file** and pick the export of Aegis, 2FAS, andOTP, FreeOTP, FreeOTP+, Bitwarden, Proton Authenticator, Stratum or Ente Auth, or **Scan a Google Authenticator export**.
-3. **Adding an account:** tap **+** on the Codes tab, scan the QR code the website shows, check the name and tap **Add account**. Then type the code AuthCtrl shows into the website to finish turning on 2FA there.
-4. **Set up backups:** on the Vault tab, tap **Backup folder** and pick a folder (ideally one that is itself backed up or synced). AuthCtrl writes an encrypted backup there after every change.
-
-Touch and hold an account for copy, edit, favourite, move (or **Reorder by dragging**), reset usage count, QR code and delete. For pictures, add an icon pack on the Vault tab (**Icon packs**), then tap **Picture** on an account's edit screen. Settings and About are behind your profile picture at the top right of every tab.
-
-**Moving from Aegis:** import its export (plain or encrypted) on the Vault tab. **Going back to Aegis:** in Aegis, import an AuthCtrl backup or export as an "Aegis" file; it opens with your AuthCtrl password.
-
-## Security
-
-- **The vault is always encrypted** with AES-256-GCM under a random 256-bit master key. The master key is stored only wrapped ("slots", as in Aegis and LUKS): once by a key made from your password with **scrypt** (N = 2^15, r = 8, p = 1, a random 256-bit salt; the same parameters as Aegis), and, if you turn it on, once by a key in the phone's secure hardware (Android Keystore) that only works right after a **strong biometric** match and stops working when a fingerprint is added to the phone.
-- **Locked means locked:** while AuthCtrl is locked, the master key and your accounts are wiped from memory. Nothing of the app is shown behind the lock screen.
-- **Lock again:** as soon as you leave the app by default (or after 1, 5 or 15 minutes, 1 hour, or only on restart), and whenever the screen turns off (a setting, on by default).
-- **Password reminder:** every two weeks by default (or weekly, monthly, never) the lock screen asks for your password instead of the fingerprint, so you don't forget it.
-- **Wrong passwords:** after 5 tries you wait 30 seconds, doubling up to 15 minutes. Restarting the app or the phone, or changing the clock, doesn't skip the wait.
-- **Forgot your password?** It can't be recovered, by anyone. The lock screen offers to delete the vault and start again, after confirming with your phone's screen lock. Your backups stay in their folder but need the old password too.
-- **Showing secrets** (an account as a QR code, a plain export) asks for your password or fingerprint again. QR codes and the lock screen are always kept out of screenshots and the recent-apps view.
-- **Hide in screenshots** is on by default in AuthCtrl, so your codes stay out of screenshots, screen recordings and the recent-apps preview. **Hide in recent apps** (a blank card in Recents) is off by default. Both are under **Settings > Privacy and security**.
-
 ## Is it safe to install?
 
 - **Open source.** All of AuthCtrl's code is in this repo, under the GPL-3.0 licence. Anyone can read it. The code generation, scrypt, the vault format and every importer are covered by unit tests (RFC 4226, 6238 and 7914 test vectors and sample files from the Aegis project) that run on every build.
@@ -96,6 +74,17 @@ Touch and hold an account for copy, edit, favourite, move (or **Reorder by dragg
 
 No storage permission: files and the backup folder are picked with Android's own file picker, which gives AuthCtrl only what you pick. No contacts, phone, location or notification permission.
 
+## Getting started
+
+1. **Choose a password** of at least 8 characters, and turn on fingerprint unlock if you like. **Write the password down somewhere safe: it can't be recovered.**
+2. **Moving from another app?** On the **Vault** tab, tap **Import from a file** and pick the export of Aegis, 2FAS, andOTP, FreeOTP, FreeOTP+, Bitwarden, Proton Authenticator, Stratum or Ente Auth, or **Scan a Google Authenticator export**.
+3. **Adding an account:** tap **+** on the Codes tab, scan the QR code the website shows, check the name and tap **Add account**. Then type the code AuthCtrl shows into the website to finish turning on 2FA there.
+4. **Set up backups:** on the Vault tab, tap **Backup folder** and pick a folder (ideally one that is itself backed up or synced). AuthCtrl writes an encrypted backup there after every change.
+
+Touch and hold an account for copy, edit, favourite, move (or **Reorder by dragging**), reset usage count, QR code and delete. For pictures, add an icon pack on the Vault tab (**Icon packs**), then tap **Picture** on an account's edit screen. Settings and About are behind your profile picture at the top right of every tab.
+
+**Moving from Aegis:** import its export (plain or encrypted) on the Vault tab. **Going back to Aegis:** in Aegis, import an AuthCtrl backup or export as an "Aegis" file; it opens with your AuthCtrl password.
+
 ## Privacy
 
 **Telemetry-free.** AuthCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It has **no internet permission**, works fully offline and never connects to the internet.
@@ -105,22 +94,25 @@ No storage permission: files and the backup folder are picked with Android's own
 - Usage counts for the "most used" and "recently used" orders stay in AuthCtrl's private storage (account IDs and numbers only), like Aegis keeps them; they're not in backups.
 - The Support, Report a bug, Source code and Licence links on the You page open in your browser, only when you tap them.
 
+## Security
+
+- **The vault is always encrypted** with AES-256-GCM under a random 256-bit master key. The master key is stored only wrapped ("slots", as in Aegis and LUKS): once by a key made from your password with **scrypt** (N = 2^15, r = 8, p = 1, a random 256-bit salt; the same parameters as Aegis), and, if you turn it on, once by a key in the phone's secure hardware (Android Keystore) that only works right after a **strong biometric** match and stops working when a fingerprint is added to the phone.
+- **Locked means locked:** while AuthCtrl is locked, the master key and your accounts are wiped from memory. Nothing of the app is shown behind the lock screen.
+- **Lock again:** as soon as you leave the app by default (or after 1, 5 or 15 minutes, 1 hour, or only on restart), and whenever the screen turns off (a setting, on by default).
+- **Password reminder:** every two weeks by default (or weekly, monthly, never) the lock screen asks for your password instead of the fingerprint, so you don't forget it.
+- **Wrong passwords:** after 5 tries you wait 30 seconds, doubling up to 15 minutes. Restarting the app or the phone, or changing the clock, doesn't skip the wait.
+- **Forgot your password?** It can't be recovered, by anyone. The lock screen offers to delete the vault and start again, after confirming with your phone's screen lock. Your backups stay in their folder but need the old password too.
+- **Showing secrets** (an account as a QR code, a plain export) asks for your password or fingerprint again. QR codes and the lock screen are always kept out of screenshots and the recent-apps view.
+- **Hide in screenshots** is on by default in AuthCtrl, so your codes stay out of screenshots, screen recordings and the recent-apps preview. **Hide in recent apps** (a blank card in Recents) is off by default. Both are under **Settings > Privacy and security**.
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/AuthCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
 ## Not (yet) in AuthCtrl
 
 - **Widgets and Quick Settings tiles:** none, on purpose (every Ctrl app dropped them).
 - **Autofill, cloud sync or anything online:** AuthCtrl has no internet permission and keeps it that way.
 - **Importers without test files:** Authy, Microsoft Authenticator, Duo, Battle.net, Steam, TOTP Authenticator, WinAuth, Authenticator Plus and app databases that need root aren't supported; password-protected Bitwarden exports and encrypted Ente Auth exports aren't either. Most apps can export to Aegis's format or to `otpauth://` links, which AuthCtrl reads.
 - From Aegis: multi-select actions (several accounts at once), the compact and tile list views, the panic trigger, and the PIN keyboard aren't in AuthCtrl.
-
-## Credits
-
-AuthCtrl is an independent app by VKNXWorks. It is **not affiliated with or endorsed by Aegis Authenticator or Beem Development**. "Aegis" is their name; AuthCtrl doesn't use Aegis's logo or icons, and no icon pack is included in the app.
-
-- AuthCtrl reads and writes the [Aegis vault format](https://github.com/beemdevelopment/Aegis/blob/master/docs/vault.md) as documented by Aegis, for compatibility, and uses the same scrypt parameters for the vault password.
-- [Aegis](https://github.com/beemdevelopment/Aegis) (GPL-3.0, Copyright (C) Beem Development) was used as a reference for the file formats of the importers, the icon pack format and its matching rule, the icon hash, and how features behave. Where AuthCtrl's code follows Aegis's code closely (the importers, and the parser for FreeOTP 2 backups, which is ported from Aegis's), the source file says so in a header comment. AuthCtrl is GPL-3.0 as well.
-- The importer test files come from Aegis's and Stratum's test data (both GPL-3.0); see [the test files' README](app/src/test/resources/importers/README.md). [Stratum](https://github.com/stratumauth/app) was also the reference for Bitwarden folders and Stratum categories.
-- SVG icons are drawn by [AndroidSVG](https://github.com/BigBadaboom/androidsvg) (Apache-2.0); QR codes are read by [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache-2.0) and drawn by [Project Nayuki's QR code generator](https://github.com/nayuki/QR-Code-generator) (MIT).
-- Argon2id and BLAKE2b (for Proton Authenticator and Stratum's encrypted exports) are written from RFC 9106 and RFC 7693.
 
 ## How AuthCtrl is made
 
@@ -145,6 +137,16 @@ You need [Android Studio](https://developer.android.com/studio), or JDK 17 and t
 Or open the folder in Android Studio and press **Run** with your phone connected.
 
 **Dependency verification.** Every library and build plugin download is checked against the sha256 checksums in `gradle/verification-metadata.xml`, and the build fails on any mismatch. When you change a dependency, a plugin or the Gradle version, run the **Dependency verification metadata** workflow (Actions tab, *Run workflow*), check the diff of the file it prints and commit it in the same push.
+
+## Credits
+
+AuthCtrl is an independent app by VKNXWorks. It is **not affiliated with or endorsed by Aegis Authenticator or Beem Development**. "Aegis" is their name; AuthCtrl doesn't use Aegis's logo or icons, and no icon pack is included in the app.
+
+- AuthCtrl reads and writes the [Aegis vault format](https://github.com/beemdevelopment/Aegis/blob/master/docs/vault.md) as documented by Aegis, for compatibility, and uses the same scrypt parameters for the vault password.
+- [Aegis](https://github.com/beemdevelopment/Aegis) (GPL-3.0, Copyright (C) Beem Development) was used as a reference for the file formats of the importers, the icon pack format and its matching rule, the icon hash, and how features behave. Where AuthCtrl's code follows Aegis's code closely (the importers, and the parser for FreeOTP 2 backups, which is ported from Aegis's), the source file says so in a header comment. AuthCtrl is GPL-3.0 as well.
+- The importer test files come from Aegis's and Stratum's test data (both GPL-3.0); see [the test files' README](app/src/test/resources/importers/README.md). [Stratum](https://github.com/stratumauth/app) was also the reference for Bitwarden folders and Stratum categories.
+- SVG icons are drawn by [AndroidSVG](https://github.com/BigBadaboom/androidsvg) (Apache-2.0); QR codes are read by [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache-2.0) and drawn by [Project Nayuki's QR code generator](https://github.com/nayuki/QR-Code-generator) (MIT).
+- Argon2id and BLAKE2b (for Proton Authenticator and Stratum's encrypted exports) are written from RFC 9106 and RFC 7693.
 
 ## Support the project
 
