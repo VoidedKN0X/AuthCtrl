@@ -95,6 +95,12 @@ class OtpInfo(
 
 /** Makes one-time codes: RFC 4226 (HOTP), RFC 6238 (TOTP), Steam Guard, Yandex and mOTP. */
 object Otp {
+    /**
+     * How long to wait at [nowMs] so that the next look at the clock falls just after the next full second (never
+     * less than a few milliseconds, so a clock that was read exactly on the second doesn't tick twice).
+     */
+    fun untilNextSecond(nowMs: Long): Long = 1000 - Math.floorMod(nowMs, 1000L) + 5
+
     private const val STEAM_ALPHABET = "23456789BCDFGHJKMNPQRTVWXY"
 
     /** The code for [info] at [unixSeconds] (time-based types) or at its counter (HOTP). */

@@ -4,6 +4,18 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.4 (2026-12-22)
+
+Checked on a test phone (Galaxy S9, Android 16): the update from 0.2.3 with a vault of 14 accounts (all kept), the code list measured frame by frame before and after, the two tabs, sideways.
+
+### Fixed
+- **The code list no longer stutters or drains the battery while it is open.** The countdown rings were redrawn five times a second, and every redraw also made the blurred tab bar blur again: on the test phone the open list kept a fifth of a processor core busy and every one of those frames took longer than the screen's refresh. The numbers, rings and codes now all change together once a second, on the second.
+- **Turning the phone keeps the page as it was.** Sideways the app switches to the side bar, and the page started over: the list jumped to the top and a search you were typing was gone.
+- **Side bar (sideways and tablets):** tab names have room at the sides.
+
+### New
+- **Tap the tab you are on to go back to the top** of the code list or the Vault page; in the side bar too.
+
 ## v0.2.3 (2026-12-16)
 
 Checked on a test phone (Galaxy S9, Android 16) before this release: updating from 0.2.2 with a vault (accounts kept), the codes list in large text, landscape, light mode and Dutch, German and French, wrong passwords in the "confirm it's you" dialog, and frame timings of the codes list with an optimised build before and after.

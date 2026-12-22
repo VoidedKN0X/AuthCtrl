@@ -142,7 +142,9 @@ fun VaultScreen() {
 
     Column(Modifier.fillMaxSize()) {
         TabTitle(stringResource(R.string.vault_title), modifier = Modifier.statusBarsPadding())
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).bottomClearance()) {
+        val page = rememberScrollState()
+        com.vknxworks.authctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.authctrl.ui.nav.VaultRoute, page)
+        Column(Modifier.fillMaxSize().verticalScroll(page).bottomClearance()) {
             Text(
                 pluralStringResource(R.plurals.vault_summary, content.entries.size, content.entries.size) + " · " + stringResource(R.string.vault_encrypted),
                 style = MaterialTheme.typography.bodyMedium,

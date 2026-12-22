@@ -175,10 +175,13 @@ fun CodesScreen() {
     val eggText = stringResource(R.string.egg_codes)
     val eggEmpty = stringResource(R.string.egg_empty)
 
-    // One clock for the whole list: codes change on the step, the rings move smoothly. Nothing reads it while
+    // One clock for the whole list. It ticks once a second, on the second: the numbers, the rings and the codes all
+    // change together, and the screen is drawn once a second instead of five times (every redraw of the list also
+    // makes the blurred tab bar blur again, which was most of the work of a frame: measured on a Galaxy S9, the open
+    // list used a fifth of a processor core just to move the rings). Nothing reads it while
     // composing: each card follows it from the side (see [rememberFollowing]) for what it shows (the code once per
     // period, the seconds once a second) and the rings read it only while drawing, each in a layer of its own, so a
-    // tick redraws seven small rings and nothing else: no recomposition, no card drawn again. It stands still while
+    // tick redraws the small rings and nothing else: no recomposition, no card drawn again. It stands still while
     // the app isn't on screen.
     val clock = remember { mutableLongStateOf(System.currentTimeMillis()) }
     var now by clock
@@ -186,8 +189,9 @@ fun CodesScreen() {
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                now = System.currentTimeMillis()
-                delay(200)
+                val t = System.currentTimeMillis()
+                now = t
+                delay(Otp.untilNextSecond(t))
             }
         }
     }
@@ -224,6 +228,7 @@ fun CodesScreen() {
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var dragStart by remember { mutableIntStateOf(-1) }
     val listState = rememberLazyListState()
+    com.vknxworks.authctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.authctrl.ui.nav.CodesRoute, listState)
     LaunchedEffect(reorder, visible) { if (reorder && dragKey == null) working = visible }
     val shown = if (reorder && working.isNotEmpty()) working else visible
 
