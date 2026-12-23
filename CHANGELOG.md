@@ -17,7 +17,6 @@ Seen on a Galaxy S9 with the code of this version: importing a list with four br
 - **Largest text sizes:** the names of settings are no longer cut after two lines.
 
 ### Changed
-- The code list does a little less work each second: the seconds number is drawn together with its ring instead of being laid out again in every card.
 - README: tapping the tab you are on (Codes or Vault) goes back to the top of its page.
 
 ## v0.2.4 (2026-12-22)
