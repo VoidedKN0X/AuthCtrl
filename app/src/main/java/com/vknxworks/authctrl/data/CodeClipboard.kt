@@ -13,7 +13,8 @@ import android.os.PersistableBundle
  * clipboard suggestions) and is cleared again after the chosen time, unless something else was copied since.
  */
 class CodeClipboard(context: Context) {
-    private val cm = context.applicationContext.getSystemService(ClipboardManager::class.java)
+    private val app = context.applicationContext
+    private val cm = app.getSystemService(ClipboardManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private var clearTask: Runnable? = null
 
@@ -27,6 +28,9 @@ class CodeClipboard(context: Context) {
             val task = Runnable { clearIfOurs() }
             clearTask = task
             handler.postDelayed(task, clearAfterMs)
+            ClipboardClearJob.schedule(app, clearAfterMs)
+        } else {
+            ClipboardClearJob.cancel(app)
         }
     }
 
@@ -34,8 +38,10 @@ class CodeClipboard(context: Context) {
      * Clears the clipboard if it still holds AuthCtrl's code. When AuthCtrl isn't on screen Android doesn't let it
      * look at the clipboard; then it's cleared all the same (the code is the likeliest thing on it).
      */
-    private fun clearIfOurs() {
+    fun clearIfOurs() {
+        clearTask?.let(handler::removeCallbacks)
         clearTask = null
+        ClipboardClearJob.cancel(app)
         val cm = cm ?: return
         runCatching {
             val desc = cm.primaryClipDescription

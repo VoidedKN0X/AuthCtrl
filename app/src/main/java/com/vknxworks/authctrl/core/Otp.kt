@@ -17,7 +17,7 @@ enum class OtpType(val id: String) {
     val timeBased: Boolean get() = this != HOTP
 
     companion object {
-        fun of(id: String): OtpType = entries.firstOrNull { it.id == id.lowercase() } ?: throw FormatException("Unknown code type \"$id\"")
+        fun of(id: String): OtpType = entries.firstOrNull { it.id == id.lowercase() } ?: throw FormatException("Unknown code type")
     }
 }
 
@@ -32,7 +32,7 @@ enum class Algo(val id: String, val hmac: String) {
         /** Reads "SHA1", "sha-1", "HmacSHA1" and the like. */
         fun parse(text: String): Algo {
             val t = text.trim().uppercase().removePrefix("HMAC").replace("-", "").replace("_", "")
-            return entries.firstOrNull { it.id == t } ?: throw FormatException("Unknown hash \"$text\"")
+            return entries.firstOrNull { it.id == t } ?: throw FormatException("Unknown hash")
         }
     }
 }

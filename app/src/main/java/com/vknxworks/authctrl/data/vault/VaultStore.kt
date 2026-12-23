@@ -64,7 +64,10 @@ class VaultStore(context: Context) {
 
     // ---------------------------------------------------------------- set-up and password
 
-    /** Makes a new, empty vault protected by [password]. Slow (scrypt): call it off the main thread. */
+    /**
+     * Makes a new, empty vault protected by [password]. Slow (scrypt): call it off the main thread, and then
+     * [announceCreated] on it.
+     */
     suspend fun create(password: CharArray) = writeLock.withLock {
         close()
         deleteKey()
@@ -77,8 +80,13 @@ class VaultStore(context: Context) {
         prefs.edit().clear().putBoolean(K_BIO, false).commit()
         _bio = false
         markPasswordUsed()
-        exists = true
     }
+
+    /**
+     * The new vault is there: the set-up screen goes. Apart from [create] so that it happens together with unlocking;
+     * otherwise the lock screen could show in between, right after the password was chosen.
+     */
+    fun announceCreated() { exists = true }
 
     enum class Result { Ok, Wrong, LockedOut, Damaged }
 

@@ -72,5 +72,10 @@
                 android:name="androidx.emoji2.text.EmojiCompatInitializer"
                 tools:node="remove" />
         </provider>
+        <!-- Clears a copied code after the chosen time, also when Android has put AuthCtrl to sleep. -->
+        <service
+            android:name=".data.ClipboardClearJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

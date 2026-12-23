@@ -92,6 +92,8 @@ No storage permission: files and the backup folder are picked with Android's own
 
 Touch and hold an account for copy, edit, favourite, move (or **Reorder by dragging**), reset usage count, QR code and delete. For pictures, add an icon pack on the Vault tab (**Icon packs**), then tap **Picture** on an account's edit screen. Settings and About are behind your profile picture at the top right of every tab.
 
+Tap the tab you are on (Codes or Vault) to go back to the top of its page; the side rail in landscape does the same.
+
 **Moving from Aegis:** import its export (plain or encrypted) on the Vault tab. **Going back to Aegis:** in Aegis, import an AuthCtrl backup or export as an "Aegis" file; it opens with your AuthCtrl password.
 
 ## Privacy

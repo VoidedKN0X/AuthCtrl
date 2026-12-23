@@ -39,7 +39,7 @@ object OtpUri {
             link.host == "hotp" -> OtpType.HOTP
             link.host == "steam" -> OtpType.STEAM
             link.host == "yaotp" -> OtpType.YANDEX
-            else -> throw FormatException("Unsupported code type \"${link.host}\"")
+            else -> throw FormatException("Unsupported code type")
         }
         var pin: String? = null
         if (type == OtpType.YANDEX) {
@@ -53,6 +53,9 @@ object OtpUri {
 
         // The label: "Issuer:Account" or just "Account" (issuer then from the parameter).
         val label = link.path.removePrefix("/")
+        // "&" where the "?" belongs: the label holds a secret, which would become the account's name. Looked for before
+        // decoding: a name that really has "&secret=" in it is written with %26 and %3D, and must come back from an export.
+        if (link.rawPath.contains("&secret=", ignoreCase = true)) throw FormatException("The link is damaged")
         val name: String
         val colon = label.split(':')
         if (colon.size == 2) {
@@ -115,7 +118,7 @@ object OtpUri {
 }
 
 /** The parts of a link: scheme, host, path and query parameters (decoded). */
-internal class Link(val scheme: String, val host: String, val path: String, val query: Map<String, String>) {
+internal class Link(val scheme: String, val host: String, val path: String, val query: Map<String, String>, val rawPath: String = "") {
     companion object {
         fun parse(text: String): Link {
             val sep = text.indexOf("://")
@@ -138,7 +141,7 @@ internal class Link(val scheme: String, val host: String, val path: String, val 
                 val v = if (eq >= 0) percentDecode(part.substring(eq + 1), true) else ""
                 if (k !in query) query[k] = v
             }
-            return Link(scheme, host, path, query)
+            return Link(scheme, host, path, query, beforeQuery)
         }
 
         fun percentDecode(s: String, plusIsSpace: Boolean): String {

@@ -52,7 +52,7 @@ object MoreImporters {
             try {
                 entries += freeOtpEntry(o, secrets[o] ?: intBytes(o.arr("secret")))
             } catch (e: Exception) {
-                errors += "${o.optStr("issuerExt") ?: o.optStr("label") ?: "?"}: ${e.message}"
+                errors += "${shownName(o.optStr("issuerExt") ?: o.optStr("label"))}: ${problemText(e)}"
             }
         }
         return ImportResult(format, entries, emptyList(), errors)
@@ -68,7 +68,7 @@ object MoreImporters {
         val info = when (type) {
             "totp" -> OtpInfo(if (issuer == "Steam") OtpType.STEAM else OtpType.TOTP, secret, algo, digits, o.optInt("period") ?: 30)
             "hotp" -> OtpInfo(OtpType.HOTP, secret, algo, digits, 30, o.long("counter"))
-            else -> throw FormatException("Unsupported code type $type")
+            else -> throw FormatException("Unsupported code type")
         }
         info.problem()?.let { throw FormatException(it) }
         return Entry(name = name, issuer = issuer, info = info)
@@ -82,7 +82,7 @@ object MoreImporters {
         val mac = when (kdf.lowercase()) {
             "pbkdf2withhmacsha1" -> "HmacSHA1"
             "pbkdf2withhmacsha512" -> "HmacSHA512"
-            else -> throw FormatException("Unsupported FreeOTP key derivation $kdf")
+            else -> throw FormatException("Unsupported FreeOTP key derivation")
         }
         val iterations = mk.int("mIterations")
         if (iterations !in 1..10_000_000) throw FormatException("Damaged FreeOTP backup")
@@ -104,7 +104,7 @@ object MoreImporters {
                     secrets[token] = gcmWithAad(master, keyObj)
                     tokens += token
                 } catch (e: Exception) {
-                    errors += "${token.optStr("issuerExt") ?: "?"}: ${e.message}"
+                    errors += "${shownName(token.optStr("issuerExt"))}: ${problemText(e)}"
                 }
             }
             master.fill(0)
@@ -203,7 +203,7 @@ object MoreImporters {
                 if (e.name.isBlank()) e = e.copy(name = r.username)
                 entries += e.copy(favorite = r.favorite, groups = listOfNotNull(groups.uuid(r.folder)))
             } catch (ex: Exception) {
-                errors += "${r.name.ifBlank { "?" }}: ${ex.message}"
+                errors += "${shownName(r.name)}: ${problemText(ex)}"
             }
         }
         return ImportResult(ImportFormat.BITWARDEN, entries, groups.groups, errors)
@@ -256,7 +256,7 @@ object MoreImporters {
                 e.info.problem()?.let { throw FormatException(it) }
                 entries += e.copy(note = o.optStr("note").orEmpty())
             } catch (ex: Exception) {
-                errors += "${o.optObj("content")?.optStr("name") ?: "?"}: ${ex.message}"
+                errors += "${shownName(o.optObj("content")?.optStr("name"))}: ${problemText(ex)}"
             }
         }
         return ImportResult(ImportFormat.PROTON, entries, emptyList(), errors)
@@ -358,13 +358,13 @@ object MoreImporters {
                     3 -> OtpInfo(OtpType.MOTP, Hex.decode(secretText), Algo.MD5, digits, period, pin = pin)
                     4 -> OtpInfo(OtpType.STEAM, Base32.decode(secretText), Algo.SHA1, digits, period)
                     5 -> OtpInfo(OtpType.YANDEX, Yandex.parseSecret(Base32.decode(secretText)), Algo.SHA256, 8, period, pin = pin)
-                    else -> throw FormatException("Unsupported code type $type")
+                    else -> throw FormatException("Unsupported code type")
                 }
                 info.problem()?.let { throw FormatException(it) }
                 val g = bySecret[secretText].orEmpty().mapNotNull { groups.uuid(it) }.distinct()
                 entries += Entry(name = o.optStr("Username").orEmpty(), issuer = o.optStr("Issuer").orEmpty(), groups = g, info = info)
             } catch (ex: Exception) {
-                errors += "${o.optStr("Issuer") ?: "?"}: ${ex.message}"
+                errors += "${shownName(o.optStr("Issuer"))}: ${problemText(ex)}"
             }
         }
         return ImportResult(ImportFormat.STRATUM, entries, groups.groups, errors)

@@ -245,8 +245,7 @@ object AegisFormat {
                 }
                 entries += e
             } catch (ex: Exception) {
-                val who = listOfNotNull(o.optStr("issuer"), o.optStr("name")).filter { it.isNotBlank() }.joinToString(" / ")
-                errors += "${who.ifEmpty { "?" }}: ${ex.message}"
+                errors += "${shownName(o.optStr("issuer"), o.optStr("name"))}: ${problemText(ex)}"
             }
         }
         return VaultContent(entries, groups) to errors

@@ -1,7 +1,24 @@
 package com.vknxworks.authctrl.core
 
-/** A secret, file or link that can't be read, or settings that can't make a code. */
+/**
+ * A secret, file or link that can't be read, or settings that can't make a code. The message is shown on screen: it
+ * says what is wrong and never quotes what was read, which may be (part of) a secret.
+ */
 class FormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** What to tell about [e] while reading a file or link: our own fixed texts only; other errors may quote the input. */
+fun problemText(e: Throwable): String = (e as? FormatException)?.message ?: "Can't be read"
+
+/** An account's name for the list of what couldn't be read; "?" without one, or when the field holds a link or a secret. */
+internal fun shownName(vararg parts: String?): String {
+    val name = parts.filterNot { it.isNullOrBlank() }.joinToString(" / ")
+    return if (name.isEmpty() || holdsSecret(name)) "?" else name.take(60)
+}
+
+private val secretInText = Regex("(^|[^a-z])(secret|data)\\s*(=|%3d)|(otpauth|otpauth-migration|motp|steam):(//|%2f%2f)", RegexOption.IGNORE_CASE)
+
+/** Whether [text] is, or has inside it, an otpauth link or a `secret=` part: a broken link ended up in a name. */
+internal fun holdsSecret(text: String): Boolean = secretInText.containsMatchIn(text)
 
 /** Base32 (RFC 4648), the encoding of OTP secrets. */
 object Base32 {
@@ -24,7 +41,7 @@ object Base32 {
         var bits = 0
         for (ch in clean) {
             val v = ALPHABET.indexOf(ch)
-            if (v < 0) throw FormatException("Not a Base32 character: '$ch'")
+            if (v < 0) throw FormatException("The secret has a character that isn't Base32")
             buffer = (buffer shl 5) or v
             bits += 5
             if (bits >= 8) {

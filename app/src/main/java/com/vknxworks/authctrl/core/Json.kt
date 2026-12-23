@@ -148,7 +148,7 @@ object Json {
                 't' -> word("true", JBool(true))
                 'f' -> word("false", JBool(false))
                 'n' -> word("null", JNull)
-                else -> if (c == '-' || c.isDigit()) number() else throw FormatException("Unexpected '$c' in JSON at $i")
+                else -> if (c == '-' || c.isDigit()) number() else throw FormatException("Unexpected character in JSON at $i")
             }
         }
 
@@ -192,7 +192,7 @@ object Json {
                                 sb.append(code.toChar())
                                 i += 4
                             }
-                            else -> throw FormatException("Bad escape \\$e in JSON")
+                            else -> throw FormatException("Bad escape in JSON")
                         }
                     }
                     else -> sb.append(c)

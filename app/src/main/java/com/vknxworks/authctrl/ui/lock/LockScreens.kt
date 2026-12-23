@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedTextField
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.authctrl.R
@@ -194,7 +197,6 @@ fun PasswordField(
 private fun SetupScreen() {
     val context = LocalContext.current
     val c = context.container
-    val scope = rememberCoroutineScope()
     val bioAvailable = remember { AppLock.biometricAvailable(context) }
     var password by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
@@ -212,15 +214,19 @@ private fun SetupScreen() {
         }
         busy = true
         val chars = password.toCharArray()
-        scope.launch {
+        // Not in this screen's own scope: that ends with the screen (also on rotation), and then nothing would unlock.
+        c.appScope.launch(Dispatchers.Main) {
             runCatching { withContext(Dispatchers.Default) { c.vault.create(chars) } }
                 .onFailure { busy = false; message = context.getString(R.string.setup_failed) }
                 .onSuccess {
                     chars.fill(' ')
                     password = ""
                     repeat = ""
-                    c.onUnlocked()
-                    if (useBio) enrolBiometric(context)
+                    // Both in one go: no frame with a vault that is locked. Left the app meanwhile: then it stays locked.
+                    val here = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                    if (here) c.onUnlocked() else AppLock.lock()
+                    c.vault.announceCreated()
+                    if (here && useBio) enrolBiometric(context)
                 }
         }
     }
@@ -235,7 +241,7 @@ private fun SetupScreen() {
         Text(stringResource(R.string.setup_warning), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Warning, textAlign = TextAlign.Center)
         if (bioAvailable) {
             androidx.compose.foundation.layout.Row(
-                Modifier.fillMaxWidth().clip(CtrlShapes.Field).clickable { useBio = !useBio }.padding(vertical = 8.dp, horizontal = 4.dp),
+                Modifier.fillMaxWidth().clip(CtrlShapes.Field).toggleable(value = useBio, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = { useBio = it }).padding(vertical = 8.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Outlined.Fingerprint, null, Modifier.size(22.dp), tint = CtrlColors.Text)

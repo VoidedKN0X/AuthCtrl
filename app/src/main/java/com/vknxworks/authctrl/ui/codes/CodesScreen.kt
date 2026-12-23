@@ -1,5 +1,8 @@
 package com.vknxworks.authctrl.ui.codes
 
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.drawText
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
@@ -717,19 +720,26 @@ private fun EntryCard(
 }
 
 /**
- * The seconds left and the ring around them. The number recomposes once a second; the arc reads the clock only while
- * drawing, so its movement costs a redraw of this ring and nothing else.
+ * The seconds left and the ring around them. Both read the clock only while drawing: a tick costs a redraw of this
+ * small layer and nothing else (nothing is composed or laid out again, in any card).
  */
 @Composable
 private fun CountdownRing(info: OtpInfo, now: () -> Long) {
     val track = CtrlColors.ProgressTrack
     val clock by rememberUpdatedState(now)
-    val seconds by rememberFollowing(info) { Otp.remaining(info, clock()).first }
     val warning = CtrlColors.Warning
     val normal = CtrlColors.AccentText
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 2)
+    val numberStyle = CtrlType.Status.copy(color = CtrlColors.Text)
     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
         // A layer of its own: when the arc moves, only this small layer is drawn again, not the card around it.
-        Canvas(Modifier.size(36.dp).graphicsLayer()) {
+        Canvas(
+            Modifier
+                .size(36.dp)
+                // For TalkBack and tests: the number as text, read when asked for.
+                .semantics { text = androidx.compose.ui.text.AnnotatedString(Otp.remaining(info, clock()).first.toString()) }
+                .graphicsLayer(),
+        ) {
             val (left, fraction) = Otp.remaining(info, clock())
             val color = if (left <= WARN_SECONDS) warning else normal
             val stroke = 3.5.dp.toPx()
@@ -737,8 +747,15 @@ private fun CountdownRing(info: OtpInfo, now: () -> Long) {
             val arcSize = Size(size.width - stroke, size.height - stroke)
             drawArc(track, 0f, 360f, false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
             drawArc(color, -90f, 360f * fraction.coerceIn(0f, 1f), false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            // The number, centred; with large text it shrinks to stay inside the ring.
+            val number = measurer.measure(left.toString(), numberStyle, maxLines = 1, softWrap = false)
+            val room = size.width - stroke * 2 - 4.dp.toPx()
+            val fit = minOf(room / number.size.width, room / number.size.height, 1f)
+            withTransform({
+                translate((size.width - number.size.width * fit) / 2f, (size.height - number.size.height * fit) / 2f)
+                scale(fit, fit, Offset.Zero)
+            }) { drawText(number) }
         }
-        Text(seconds.toString(), style = CtrlType.Status, color = CtrlColors.Text)
     }
 }
 

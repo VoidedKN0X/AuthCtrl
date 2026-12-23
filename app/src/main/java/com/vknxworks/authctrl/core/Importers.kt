@@ -131,13 +131,13 @@ object Importers {
                     null, "TOTP" -> OtpInfo(OtpType.TOTP, secret, algo, digits, otp.optInt("period") ?: 30)
                     "HOTP" -> OtpInfo(OtpType.HOTP, secret, algo, digits, 30, otp.optLong("counter") ?: 0L)
                     "STEAM" -> OtpInfo(OtpType.STEAM, secret, algo, digits, otp.optInt("period") ?: 30)
-                    else -> throw FormatException("Unsupported code type $t")
+                    else -> throw FormatException("Unsupported code type")
                 }
                 info.problem()?.let { throw FormatException(it) }
                 val group = o.optStr("groupId")?.let { groups[it] }
                 entries += Entry(name = name, issuer = issuer, groups = listOfNotNull(group?.uuid), info = info)
             } catch (e: Exception) {
-                errors += "${o.optStr("name") ?: "?"}: ${e.message}"
+                errors += "${shownName(o.optStr("name"))}: ${problemText(e)}"
             }
         }
         val used = entries.flatMap { it.groups }.toSet()
@@ -161,7 +161,7 @@ object Importers {
                     "hotp" -> OtpInfo(OtpType.HOTP, secret, algo, digits, 30, o.long("counter"))
                     "totp" -> OtpInfo(OtpType.TOTP, secret, algo, digits, o.int("period"))
                     "steam" -> OtpInfo(OtpType.STEAM, secret, algo, digits, o.optInt("period") ?: 30)
-                    else -> throw FormatException("Unsupported code type $type")
+                    else -> throw FormatException("Unsupported code type")
                 }
                 info.problem()?.let { throw FormatException(it) }
                 var issuer = ""
@@ -182,7 +182,7 @@ object Importers {
                 val g = o.optArr("tags")?.items?.mapNotNull { (it as? JStr)?.value }.orEmpty().mapNotNull { tags.uuid(it) }.distinct()
                 entries += Entry(name = name, issuer = issuer, groups = g, info = info)
             } catch (e: Exception) {
-                errors += "${o.optStr("label") ?: "?"}: ${e.message}"
+                errors += "${shownName(o.optStr("label"))}: ${problemText(e)}"
             }
         }
         return ImportResult(ImportFormat.ANDOTP, entries, tags.groups.filter { g -> entries.any { g.uuid in it.groups } }, errors)
@@ -220,16 +220,19 @@ object Importers {
 
     // ------------------------------------------------------------------ links
 
-    /** One otpauth:// or otpauth-migration:// link per line; empty lines and lines starting with # are skipped. */
+    /**
+     * One otpauth:// or otpauth-migration:// link per line; empty lines and lines starting with # are skipped. A line
+     * that can't be read is reported by its number only: its text may hold a secret.
+     */
     fun readUriList(text: String): ImportResult {
         val entries = ArrayList<Entry>()
         val errors = ArrayList<String>()
         var google = false
         var ente = false
         val tags = GroupsByName()
-        for (raw in text.lines()) {
+        text.lines().forEachIndexed { i, raw ->
             val line = raw.trim()
-            if (line.isEmpty() || line.startsWith("#")) continue
+            if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
             try {
                 when {
                     OtpUri.isMigrationUri(line) -> { entries += Migration.parse(line).entries; google = true }
@@ -245,10 +248,10 @@ object Importers {
                         }
                         entries += e
                     }
-                    else -> errors += line.take(40) + ": not an otpauth link"
+                    else -> errors += "Line ${i + 1}: not an otpauth link"
                 }
             } catch (e: Exception) {
-                errors += line.take(40) + ": ${e.message}"
+                errors += "Line ${i + 1}: ${problemText(e)}"
             }
         }
         val format = when {

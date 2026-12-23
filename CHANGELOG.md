@@ -4,6 +4,22 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.6 (2026-12-23)
+
+Seen on a Galaxy S9 with the code of this version: importing a list with four broken links (no part of them is shown), updating from 0.2.4 with both test accounts kept, two new vaults that opened straight away, and a copied code gone from the clipboard 60 seconds after copying although Android had ended AuthCtrl. The other import formats are checked by automatic tests only. The countdown was looked at in four languages, light, large text and landscape on an earlier test build. Not tried: turning on the fingerprint right after creating the vault, TalkBack, and the setting names at the largest text size.
+
+### Fixed
+- **Importing could show a secret on screen.** When a file of otpauth links had a line AuthCtrl couldn't read, the list of problems showed the start of that line, which could be (part of) the account's secret. The list now says which line it was and what is wrong, never what the line holds: "Line 3: The link has no secret". The same goes for imports from other apps and for the message after scanning or opening a broken link. It was only shown on your own screen: AuthCtrl has no internet access and writes no log.
+- **A damaged link with a secret in the place of the name** is refused; the secret would have become the account's name. If an imported account has a name that looks like a link, rename it.
+- **Right after creating the vault, AuthCtrl could show its lock screen** instead of your codes, and it then didn't offer to turn on the fingerprint. The vault and its password were fine: the password you had just chosen opened it. If this happened to you, turn on fingerprint unlock in the Vault tab.
+- **A copied code could stay on the clipboard** when Android ended AuthCtrl before the chosen time was over. Android now starts the clearing itself in that case. It can come later than the chosen time: 10 to 20 seconds in our tests, possibly longer on a busy phone.
+- **First start:** TalkBack says whether "Also unlock with fingerprint" is on or off.
+- **Largest text sizes:** the names of settings are no longer cut after two lines.
+
+### Changed
+- The code list does a little less work each second: the seconds number is drawn together with its ring instead of being laid out again in every card.
+- README: tapping the tab you are on (Codes or Vault) goes back to the top of its page.
+
 ## v0.2.4 (2026-12-22)
 
 Checked on a test phone (Galaxy S9, Android 16): the update from 0.2.3 with a vault of 14 accounts (all kept), the code list measured frame by frame before and after, the two tabs, sideways.

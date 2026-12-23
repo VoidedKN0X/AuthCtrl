@@ -107,7 +107,7 @@ fun openFound(context: Context, nav: Navigator, text: String) {
             else -> Toast.makeText(context, context.getString(R.string.scan_not_otp), Toast.LENGTH_LONG).show()
         }
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.scan_bad_link, e.message ?: ""), Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.scan_bad_link, com.vknxworks.authctrl.core.problemText(e)), Toast.LENGTH_LONG).show()
     }
 }
 
