@@ -118,6 +118,7 @@ import com.vknxworks.authctrl.data.settings.AppSettings
 import com.vknxworks.authctrl.data.settings.CopyBehavior
 import com.vknxworks.authctrl.data.settings.SortOrder
 import com.vknxworks.authctrl.ui.add.AddSheet
+import com.vknxworks.authctrl.ui.common.rememberOnScreen
 import com.vknxworks.authctrl.ui.components.ChoiceSheet
 import com.vknxworks.authctrl.ui.components.ConfirmDialog
 import com.vknxworks.authctrl.ui.components.CtrlBottomSheet
@@ -199,12 +200,14 @@ fun CodesScreen() {
         }
     }
     // Codes depend on the clock: warn when the phone doesn't set its time automatically (checked every 30 s).
+    val onScreen = rememberOnScreen()
     LaunchedEffect(Unit) {
         while (true) {
             autoTimeOff = runCatching {
                 android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.AUTO_TIME, 1) == 0
             }.getOrDefault(false)
             delay(30_000)
+            onScreen()
         }
     }
     // "Open search on start": once, when the saved settings are known.
