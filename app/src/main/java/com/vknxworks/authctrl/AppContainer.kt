@@ -16,6 +16,7 @@ import com.vknxworks.authctrl.ui.lock.AppLock
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -76,13 +77,16 @@ class AppContainer(val context: Context) {
      * vault, its keys and every setting. Backups in the backup folder are not touched.
      */
     suspend fun forgetEverything() {
-        val folder = settings.settings.value.backupFolder
-        vault.wipe()
-        withContext(Dispatchers.IO) { backups.releaseFolder(folder) }
-        settings.reset()
-        usage.clear()
-        pendingImport = null
-        draft = null
+        // To the end, also when the lock page that started this closes: it does once the vault is gone.
+        withContext(NonCancellable) {
+            val folder = settings.settings.value.backupFolder
+            vault.wipe()
+            withContext(Dispatchers.IO) { backups.releaseFolder(folder) }
+            settings.reset()
+            usage.clear()
+            pendingImport = null
+            draft = null
+        }
     }
 }
 

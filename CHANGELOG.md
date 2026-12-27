@@ -4,6 +4,13 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.7 (2026-12-28)
+
+CHECKED_LINE
+
+### Fixed
+- **"Forgot password?" now always finishes.** It deletes the vault, then the settings and how often you used each account. The lock page closes as soon as the vault is gone, and that could cut off the rest: automatic backup and other settings then stayed on for the next vault. Your backup files are not touched, as before.
+
 ## v0.2.6 (2026-12-23)
 
 Seen on a Galaxy S9 with the code of this version: importing a list with four broken links (no part of them is shown), updating from 0.2.4 with both test accounts kept, two new vaults that opened straight away, and a copied code gone from the clipboard 60 seconds after copying although Android had ended AuthCtrl. The other import formats are checked by automatic tests only. The countdown was looked at in four languages, light, large text and landscape on an earlier test build. Not tried: turning on the fingerprint right after creating the vault, TalkBack, and the setting names at the largest text size.
