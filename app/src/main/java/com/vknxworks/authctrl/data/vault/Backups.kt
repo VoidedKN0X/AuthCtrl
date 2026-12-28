@@ -139,6 +139,12 @@ class Backups(
         }
     }
 
+    /** "Forgot password?": gives back every folder Android still keeps for AuthCtrl, also one the settings no longer know. */
+    fun releaseAll() {
+        val held = runCatching { context.contentResolver.persistedUriPermissions }.getOrDefault(emptyList())
+        held.forEach { releaseFolder(it.uri.toString()) }
+    }
+
     /** A short name for the folder, for the settings row. */
     fun folderLabel(uriText: String): String = runCatching {
         val id = DocumentsContract.getTreeDocumentId(Uri.parse(uriText))

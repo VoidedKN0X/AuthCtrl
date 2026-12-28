@@ -78,13 +78,12 @@ class AppContainer(val context: Context) {
      * couldn't be reset: then the vault is still there.
      */
     suspend fun forgetEverything(): Boolean {
-        val folder = settings.settings.value.backupFolder
         return startOver(
             stopBackups = { backups.stop() },
             resetSettings = { settings.reset() },
             wipeVault = { vault.wipe() },
             theRest = {
-                withContext(Dispatchers.IO) { backups.releaseFolder(folder) }
+                withContext(Dispatchers.IO) { backups.releaseAll() }
                 usage.clear()
                 pendingImport = null
                 draft = null
