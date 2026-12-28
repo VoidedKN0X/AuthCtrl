@@ -74,20 +74,41 @@ class AppContainer(val context: Context) {
 
     /**
      * "Forgot password?": the password can't be recovered, so the only way on is a new, empty vault. Deletes the
-     * vault, its keys and every setting. Backups in the backup folder are not touched.
+     * vault, its keys and every setting. Backups in the backup folder are not touched. False when the settings
+     * couldn't be reset: then the vault is still there.
      */
-    suspend fun forgetEverything() {
-        // To the end, also when the lock page that started this closes: it does once the vault is gone.
-        withContext(NonCancellable) {
-            val folder = settings.settings.value.backupFolder
-            vault.wipe()
-            withContext(Dispatchers.IO) { backups.releaseFolder(folder) }
-            settings.reset()
-            usage.clear()
-            pendingImport = null
-            draft = null
-        }
+    suspend fun forgetEverything(): Boolean {
+        val folder = settings.settings.value.backupFolder
+        return startOver(
+            stopBackups = { backups.stop() },
+            resetSettings = { settings.reset() },
+            wipeVault = { vault.wipe() },
+            theRest = {
+                withContext(Dispatchers.IO) { backups.releaseFolder(folder) }
+                usage.clear()
+                pendingImport = null
+                draft = null
+            },
+        )
     }
+}
+
+/**
+ * The settings go before the vault. If AuthCtrl ends in between, the vault still opens and automatic backup is off.
+ * The other way round, a new vault would back up into the old vault's folder and delete its oldest backups.
+ * To the end, also when the lock page that started this closes: it does once the vault is gone.
+ */
+internal suspend fun startOver(
+    stopBackups: suspend () -> Unit,
+    resetSettings: suspend () -> Boolean,
+    wipeVault: suspend () -> Unit,
+    theRest: suspend () -> Unit,
+): Boolean = withContext(NonCancellable) {
+    stopBackups()
+    if (!resetSettings()) return@withContext false
+    wipeVault()
+    theRest()
+    true
 }
 
 val Context.container: AppContainer

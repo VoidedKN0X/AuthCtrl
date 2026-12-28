@@ -1,5 +1,7 @@
 package com.vknxworks.authctrl.data.vault
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.cancelAndJoin
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -66,6 +68,14 @@ class Backups(
         settings.update { it.copy(lastBackupFailed = !ok) }
     }
 
+    /** "Forgot password?": a waiting backup is dropped, and a running one gets a moment to finish. */
+    suspend fun stop() {
+        withTimeoutOrNull(10_000) {
+            pending?.cancelAndJoin()
+            lock.withLock { }
+        }
+    }
+
     /** Writes one backup now. False when there's no folder, it can't be written, or the vault is locked. */
     suspend fun backupNow(): Boolean = lock.withLock {
         val s = settings.settings.value
@@ -85,7 +95,8 @@ class Backups(
                     runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc) }
                     error("Backup didn't verify")
                 }
-                prune(tree, s.backupsKept)
+                // Not when the folder was given up meanwhile ("Forgot password?").
+                if (settings.settings.value.backupFolder == s.backupFolder) prune(tree, s.backupsKept)
                 true
             }.getOrDefault(false)
         }

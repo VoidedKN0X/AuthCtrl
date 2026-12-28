@@ -100,6 +100,7 @@
     <string name="lock_forgot_title">Recommencer avec un coffre vide ?</string>
     <string name="lock_forgot_body">Votre mot de passe ne peut pas être récupéré : sans lui, personne ne peut ouvrir le coffre, vous non plus. La seule solution est de supprimer le coffre avec tous ses comptes et de recommencer. Les sauvegardes de votre dossier de sauvegarde restent, mais elles demandent aussi l\'ancien mot de passe.</string>
     <string name="lock_forgot_screen_lock">Vous confirmerez d\'abord avec le verrouillage d\'écran de votre téléphone.</string>
+    <string name="lock_forgot_failed">Rien n\'a été supprimé : les réglages n\'ont pas pu être réinitialisés. Le stockage du téléphone est-il plein ?</string>
     <string name="lock_forgot_confirm">Tout supprimer</string>
     <string name="lock_reset_prompt_title">Supprimer le coffre d\'AuthCtrl</string>
     <string name="lock_reset_prompt_subtitle">Utilisez le verrouillage d\'écran de votre téléphone pour confirmer votre identité</string>

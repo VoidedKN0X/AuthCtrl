@@ -4,12 +4,12 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.2.7 (2026-12-28)
+## v0.2.7 (2026-12-29)
 
 CHECKED_LINE
 
 ### Fixed
-- **"Forgot password?" now always finishes.** It deletes the vault, then the settings and how often you used each account. The lock page closes as soon as the vault is gone, and that could cut off the rest: automatic backup and other settings then stayed on for the next vault. Your backup files are not touched, as before.
+- **"Forgot password?" no longer leaves automatic backup on for the next vault.** Before, the old settings could stay. If AuthCtrl was closed at the wrong moment, the next vault was then backed up into the old vault's folder, and the oldest backup there was deleted. Now automatic backup is turned off and the folder forgotten before the vault is deleted. If that can't be saved, nothing is deleted and AuthCtrl says so. Backups you already have are not touched.
 - With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off.
 
 ## v0.2.6 (2026-12-23)

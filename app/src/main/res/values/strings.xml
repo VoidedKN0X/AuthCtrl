@@ -105,6 +105,7 @@
     <string name="lock_forgot_title">Start over with an empty vault?</string>
     <string name="lock_forgot_body">Your password can\'t be recovered: without it nobody, including you, can open the vault. The only way on is to delete the vault with every account in it and start again. Backups in your backup folder stay, but they need the old password too.</string>
     <string name="lock_forgot_screen_lock">You\'ll confirm with your phone\'s screen lock first.</string>
+    <string name="lock_forgot_failed">Nothing was deleted: the settings couldn\'t be reset. Is the phone\'s storage full?</string>
     <string name="lock_forgot_confirm">Delete everything</string>
     <string name="lock_reset_prompt_title">Delete AuthCtrl\'s vault</string>
     <string name="lock_reset_prompt_subtitle">Use your phone\'s screen lock to confirm it\'s you</string>

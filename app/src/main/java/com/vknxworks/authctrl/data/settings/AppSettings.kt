@@ -1,5 +1,8 @@
 package com.vknxworks.authctrl.data.settings
 
+import kotlinx.coroutines.flow.first
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.datastore.core.CorruptionException
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
@@ -263,12 +266,19 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         }
     }
 
-    /** Back to the defaults (after the vault was reset). */
-    suspend fun reset() {
+    /** Back to the defaults ("Forgot password?"). False when that couldn't be saved. */
+    suspend fun reset(): Boolean = try {
         try {
             context.appDataStore.edit { it.clear() }
-        } catch (e: IOException) {
+        } catch (e: CorruptionException) {
+            // A damaged settings file can't be changed, and everything in it goes anyway.
+            context.preferencesDataStoreFile("authctrl").delete()
+            context.appDataStore.edit { it.clear() }
         }
+        val now = context.appDataStore.data.first().toSettings()
+        !now.autoBackup && now.backupFolder.isBlank()
+    } catch (e: IOException) {
+        false
     }
 }
 

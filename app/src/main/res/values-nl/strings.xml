@@ -100,6 +100,7 @@
     <string name="lock_forgot_title">Opnieuw beginnen met een lege kluis?</string>
     <string name="lock_forgot_body">Je wachtwoord kan niet teruggehaald worden: zonder kan niemand de kluis openen, jij ook niet. De enige weg vooruit is de kluis met alle accounts erin verwijderen en opnieuw beginnen. Back-ups in je back-upmap blijven staan, maar die hebben ook het oude wachtwoord nodig.</string>
     <string name="lock_forgot_screen_lock">Je bevestigt eerst met de schermvergrendeling van je telefoon.</string>
+    <string name="lock_forgot_failed">Er is niets verwijderd: de instellingen konden niet worden teruggezet. Is de opslag van je telefoon vol?</string>
     <string name="lock_forgot_confirm">Alles verwijderen</string>
     <string name="lock_reset_prompt_title">Kluis van AuthCtrl verwijderen</string>
     <string name="lock_reset_prompt_subtitle">Bevestig met de schermvergrendeling van je telefoon dat jij het bent</string>

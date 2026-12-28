@@ -100,6 +100,7 @@
     <string name="lock_forgot_title">Mit einem leeren Tresor neu anfangen?</string>
     <string name="lock_forgot_body">Dein Passwort kann nicht wiederhergestellt werden: Ohne es kann niemand den Tresor öffnen, auch du nicht. Der einzige Weg ist, den Tresor mit allen Konten zu löschen und neu anzufangen. Backups in deinem Backup-Ordner bleiben, brauchen aber auch das alte Passwort.</string>
     <string name="lock_forgot_screen_lock">Du bestätigst zuerst mit der Displaysperre deines Smartphones.</string>
+    <string name="lock_forgot_failed">Es wurde nichts gelöscht: Die Einstellungen konnten nicht zurückgesetzt werden. Ist der Speicher deines Smartphones voll?</string>
     <string name="lock_forgot_confirm">Alles löschen</string>
     <string name="lock_reset_prompt_title">Tresor von AuthCtrl löschen</string>
     <string name="lock_reset_prompt_subtitle">Bestätige mit der Displaysperre deines Smartphones, dass du es bist</string>

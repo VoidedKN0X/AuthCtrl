@@ -406,11 +406,11 @@ private fun LockScreen() {
                     forgetting = false
                     val a = activity
                     if (!AppLock.screenLockSet(context)) {
-                        scope.launch { c.forgetEverything() }
+                        scope.launch { if (!c.forgetEverything()) message = context.getString(R.string.lock_forgot_failed) }
                     } else if (a != null && !a.isFinishing && !a.isDestroyed) {
                         // Only the phone's owner may wipe it: confirm with the phone's own screen lock first.
                         AppLock.screenLockAuthenticate(a, onCancel = {}) { error ->
-                            if (error == null) scope.launch { c.forgetEverything() } else message = error
+                            if (error == null) scope.launch { if (!c.forgetEverything()) message = context.getString(R.string.lock_forgot_failed) } else message = error
                         }
                     }
                 }) { Text(stringResource(R.string.lock_forgot_confirm), color = CtrlColors.Error) }
