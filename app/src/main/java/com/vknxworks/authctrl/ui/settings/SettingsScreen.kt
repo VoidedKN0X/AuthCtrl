@@ -223,6 +223,7 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
     CtrlAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.set_change_password), style = MaterialTheme.typography.titleLarge) },
+        scrolls = true,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PasswordField(current, { current = it; error = null }, stringResource(R.string.set_current_password), enabled = !busy, imeAction = ImeAction.Next)

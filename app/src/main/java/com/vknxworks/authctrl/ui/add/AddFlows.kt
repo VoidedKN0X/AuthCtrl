@@ -349,6 +349,7 @@ fun rememberFileImport(): () -> Unit {
         CtrlAlertDialog(
             onDismissRequest = { if (!busy) needs = null },
             title = { Text(stringResource(R.string.import_password_title), style = MaterialTheme.typography.titleLarge) },
+            scrolls = true,
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.import_password_body, formatName(context, step.format)), style = MaterialTheme.typography.bodyMedium)

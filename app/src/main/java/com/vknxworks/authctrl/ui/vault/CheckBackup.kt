@@ -64,6 +64,7 @@ fun CheckBackupDialog(bytes: ByteArray, onDismiss: () -> Unit) {
     CtrlAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.backup_check), style = MaterialTheme.typography.titleLarge) },
+        scrolls = true,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val r = result

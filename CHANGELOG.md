@@ -10,6 +10,7 @@ CHECKED_LINE
 
 ### Fixed
 - **"Forgot password?" now always finishes.** It deletes the vault, then the settings and how often you used each account. The lock page closes as soon as the vault is gone, and that could cut off the rest: automatic backup and other settings then stayed on for the next vault. Your backup files are not touched, as before.
+- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off.
 
 ## v0.2.6 (2026-12-23)
 

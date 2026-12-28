@@ -12,6 +12,8 @@ import com.vknxworks.authctrl.ui.theme.PulseColors
 import com.vknxworks.authctrl.ui.lock.GuardWindow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -408,6 +410,8 @@ fun CtrlAlertDialog(
     text: (@Composable () -> Unit)? = null,
     // Protects a destructive confirmation from other apps' overlays while it shows.
     guard: Boolean = false,
+    // The text scrolls when large letters or a phone on its side leave too little room. Not for a text with its own scrolling.
+    scrolls: Boolean = false,
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -417,7 +421,7 @@ fun CtrlAlertDialog(
         },
         dismissButton = dismissButton,
         title = title,
-        text = text,
+        text = if (scrolls && text != null) ({ Box(Modifier.verticalScroll(rememberScrollState())) { text() } }) else text,
         modifier = Modifier.border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
         shape = CtrlShapes.Dialog,
         containerColor = CtrlColors.Surface,

@@ -396,6 +396,7 @@ private fun LockScreen() {
         CtrlAlertDialog(
             onDismissRequest = { forgetting = false },
             title = { Text(stringResource(R.string.lock_forgot_title)) },
+            scrolls = true,
             text = {
                 val screenLock = remember { AppLock.screenLockSet(context) }
                 Text(stringResource(R.string.lock_forgot_body) + (if (screenLock) " " + stringResource(R.string.lock_forgot_screen_lock) else ""))
@@ -468,6 +469,7 @@ fun ReauthDialog(title: String, onDismiss: () -> Unit, onConfirmed: () -> Unit) 
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        scrolls = true,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.reauth_body), style = MaterialTheme.typography.bodyMedium)
