@@ -405,14 +405,6 @@ fun CtrlProgressBar(progress: Float, modifier: Modifier = Modifier, color: Color
 
 // ---------- Dialogs and sheets ----------
 
-/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
-@Composable
-private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
-    if (!hasText) return title
-    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
-    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
-}
-
 /** Dialog on the surface colour, 26dp corners and a 1dp border. */
 @Composable
 fun CtrlAlertDialog(
@@ -423,11 +415,11 @@ fun CtrlAlertDialog(
     text: (@Composable () -> Unit)? = null,
     // Protects a destructive confirmation from other apps' overlays while it shows.
     guard: Boolean = false,
-    // The text scrolls when large letters or a phone on its side leave too little room, on a low screen together
-    // with the title. Not for a text with its own scrolling.
+    // The text scrolls when large letters leave too little room. Not for a text with its own scrolling. On a low
+    // screen (a phone on its side) every text scrolls, together with the title.
     scrolls: Boolean = false,
 ) {
-    val low = scrolls && text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    val low = text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -435,8 +427,8 @@ fun CtrlAlertDialog(
             confirmButton()
         },
         dismissButton = dismissButton,
-        title = if (low) null else title?.let { titleWithRoom(it, text != null && !scrolls) },
-        text = if (!scrolls || text == null) text else ({
+        title = title.takeUnless { low },
+        text = if (text == null || !scrolls && !low) text else ({
             Column {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     if (low && title != null) {
