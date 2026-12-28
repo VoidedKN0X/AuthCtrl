@@ -405,6 +405,14 @@ fun CtrlProgressBar(progress: Float, modifier: Modifier = Modifier, color: Color
 
 // ---------- Dialogs and sheets ----------
 
+/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
+@Composable
+private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
+    if (!hasText) return title
+    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
+    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
+}
+
 /** Dialog on the surface colour, 26dp corners and a 1dp border. */
 @Composable
 fun CtrlAlertDialog(
@@ -427,7 +435,7 @@ fun CtrlAlertDialog(
             confirmButton()
         },
         dismissButton = dismissButton,
-        title = title.takeUnless { low },
+        title = if (low) null else title?.let { titleWithRoom(it, text != null && !scrolls) },
         text = if (!scrolls || text == null) text else ({
             Column {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
