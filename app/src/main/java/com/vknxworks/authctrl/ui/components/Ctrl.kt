@@ -1,4 +1,9 @@
 package com.vknxworks.authctrl.ui.components
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vknxworks.authctrl.ui.theme.islandToggle
@@ -410,9 +415,11 @@ fun CtrlAlertDialog(
     text: (@Composable () -> Unit)? = null,
     // Protects a destructive confirmation from other apps' overlays while it shows.
     guard: Boolean = false,
-    // The text scrolls when large letters or a phone on its side leave too little room. Not for a text with its own scrolling.
+    // The text scrolls when large letters or a phone on its side leave too little room, on a low screen together
+    // with the title. Not for a text with its own scrolling.
     scrolls: Boolean = false,
 ) {
+    val low = scrolls && text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -420,8 +427,20 @@ fun CtrlAlertDialog(
             confirmButton()
         },
         dismissButton = dismissButton,
-        title = title,
-        text = if (scrolls && text != null) ({ Box(Modifier.verticalScroll(rememberScrollState())) { text() } }) else text,
+        title = title.takeUnless { low },
+        text = if (!scrolls || text == null) text else ({
+            Column {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    if (low && title != null) {
+                        CompositionLocalProvider(LocalContentColor provides CtrlColors.Text) {
+                            ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    text()
+                }
+            }
+        }),
         modifier = Modifier.border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
         shape = CtrlShapes.Dialog,
         containerColor = CtrlColors.Surface,
