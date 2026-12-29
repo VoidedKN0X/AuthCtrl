@@ -302,6 +302,8 @@ private fun LockScreen() {
     val bioAvailable = remember(AppLock.lockCount, AppLock.returns, reminderDue) {
         vault.biometricEnabled && AppLock.biometricAvailable(context) && !reminderDue
     }
+    // A finger added on the phone turns fingerprint unlock off while this page is open.
+    var bioGone by remember(AppLock.lockCount) { mutableStateOf(false) }
 
     LaunchedEffect(lockout > 0) {
         while (lockout > 0) {
@@ -323,7 +325,8 @@ private fun LockScreen() {
         val a = activity ?: return
         if (a.isFinishing || a.isDestroyed) return
         val cipher = vault.biometricUnlockCipher() ?: run {
-            message = if (!vault.biometricEnabled) context.getString(R.string.lock_fingerprint_changed) else null
+            bioGone = !vault.biometricEnabled
+            message = if (bioGone) context.getString(R.string.lock_fingerprint_changed) else null
             return
         }
         AppLock.biometricPrompt(
@@ -382,8 +385,7 @@ private fun LockScreen() {
             CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp, color = CtrlColors.AccentText)
         } else {
             CtrlButton(stringResource(R.string.lock_unlock), onClick = ::submit, modifier = Modifier.fillMaxWidth(), enabled = password.isNotEmpty() && lockout == 0L)
-            // A finger added on the phone turns fingerprint unlock off while this page is open.
-            if (bioAvailable && vault.biometricEnabled) {
+            if (bioAvailable && !bioGone) {
                 CtrlSecondaryButton(onClick = ::askFingerprint, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.Fingerprint, null, Modifier.size(20.dp))
                     Spacer(Modifier.size(10.dp))
