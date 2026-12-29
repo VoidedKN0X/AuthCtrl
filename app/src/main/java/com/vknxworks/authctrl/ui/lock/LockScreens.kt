@@ -382,7 +382,8 @@ private fun LockScreen() {
             CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp, color = CtrlColors.AccentText)
         } else {
             CtrlButton(stringResource(R.string.lock_unlock), onClick = ::submit, modifier = Modifier.fillMaxWidth(), enabled = password.isNotEmpty() && lockout == 0L)
-            if (bioAvailable) {
+            // A finger added on the phone turns fingerprint unlock off while this page is open.
+            if (bioAvailable && vault.biometricEnabled) {
                 CtrlSecondaryButton(onClick = ::askFingerprint, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Outlined.Fingerprint, null, Modifier.size(20.dp))
                     Spacer(Modifier.size(10.dp))

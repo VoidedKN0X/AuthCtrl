@@ -357,7 +357,7 @@
     <string name="backup_check_unreadable">This file can\'t be read.</string>
     <string name="backup_check_failed">This file doesn\'t open as a backup or export AuthCtrl knows.</string>
     <string name="backup_check_password">This file is encrypted. Type its password (for AuthCtrl backups: your vault password when the backup was made).</string>
-    <string name="backup_check_ok">It opens: a %1$s file.</string>
+    <string name="backup_check_ok">It opens. Kind of file: %1$s.</string>
     <string name="backup_check_match">%1$d of %2$d are in your vault now.</string>
     <string name="done">Done</string>
     <string name="set_copy">Copying</string>

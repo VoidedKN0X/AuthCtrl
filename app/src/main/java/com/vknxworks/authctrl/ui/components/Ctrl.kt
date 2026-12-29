@@ -1,4 +1,9 @@
 package com.vknxworks.authctrl.ui.components
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import com.vknxworks.authctrl.ui.theme.LocalCtrlColors
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ProvideTextStyle
@@ -418,10 +423,10 @@ fun CtrlAlertDialog(
     // Protects a destructive confirmation from other apps' overlays while it shows.
     guard: Boolean = false,
     // The text scrolls when large letters leave too little room. Not for a text with its own scrolling. On a low
-    // screen (a phone on its side) every text scrolls, together with the title.
+    // screen (a phone on its side) or with large text every text scrolls, together with the title.
     scrolls: Boolean = false,
 ) {
-    val low = text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
+    val low = text != null && with(LocalDensity.current) { fontScale >= 1.3f || LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
@@ -457,6 +462,18 @@ fun CtrlAlertDialog(
     )
 }
 
+/** A sheet is a window of its own, and Material sets the colour of its status bar letters only once: they follow a change between light and dark here. */
+@Composable
+private fun SheetBars() {
+    val view = LocalView.current
+    val dark = LocalCtrlColors.current.isDark
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+        }
+    }
+}
+
 /**
  * Bottom sheet on the surface colour with 26dp top corners and no outline (the scrim separates it).
  * No border modifier here: ModalBottomSheet applies `modifier` before its own offset/drag modifiers,
@@ -476,8 +493,10 @@ fun CtrlBottomSheet(
         contentColor = CtrlColors.Text,
         tonalElevation = 0.dp,
         dragHandle = { BottomSheetDefaults.DragHandle(color = CtrlColors.ControlOutline) },
-        content = content,
-    )
+    ) {
+        SheetBars()
+        content()
+    }
 }
 
 // ---------- Bottom bar ----------
