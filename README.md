@@ -25,6 +25,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Every common code type:** TOTP (time-based; SHA-1, SHA-256 or SHA-512, 6 to 8 digits, any period), HOTP (counter-based, with a button for the next code), Steam Guard, Yandex Key and mOTP
 - **The code list:** service, account, the current code with a countdown ring, tap to copy (or double-tap, or only from the menu). Search (service, account, note or group), groups (and a "No group" filter), favourites on top, seven sort orders including **most used** and **recently used**, or your own order: **drag to reorder**, or Move up and Move down. Optional: **tap to reveal** (codes show as dots until tapped, for 10 seconds to 2 minutes), **show the next code**, codes split in two (`123 456`), **highlight** the tapped account, **pause** the tapped code, **leave after copying**
 - **Copying is careful:** copied codes are marked as sensitive, so Android hides them in clipboard previews, and they're cleared from the clipboard after 30 seconds (or the time you choose)
+- **Short vibrations** when a code is copied or an account is held. The setting **Vibrate** turns those two off. Tabs and switches tick through Android's own touch feedback, which has its setting in Android
 - **Add accounts** by scanning a QR code with the camera, from a screenshot or photo, by typing the secret in, or by tapping an `otpauth://` link. Every scanned account is shown for you to check before it's saved
 - **Import** from **Aegis** (plain and encrypted), **2FAS** (`.2fas`, plain and encrypted, with its groups), **andOTP** (plain and encrypted, tags become groups), **FreeOTP** (encrypted FreeOTP 2 backups and FreeOTP 1's `tokens.xml`), **FreeOTP+**, **Bitwarden** (unencrypted JSON or CSV; folders become groups), **Proton Authenticator** (plain and encrypted), **Stratum / Authenticator Pro** (plain and encrypted backups; categories become groups), **Ente Auth** (plain export; tags become groups) and **Google Authenticator** (its "Transfer accounts" QR codes), plus text files with `otpauth://` links. Accounts you already have start unticked
 - **Encrypted vault:** AES-256-GCM, unlocked with your password and optionally your fingerprint. Details under [Security](#security)
@@ -162,8 +163,6 @@ AuthCtrl is an independent app by VKNXWorks. It is **not affiliated with or endo
 ## Support the project
 
 AuthCtrl is free and open source. If it's useful to you, you can support development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). In the app, tap your profile picture: **About** at the bottom of the You page has **Support AuthCtrl** and **Report a bug**, which opens the [issue tracker](https://github.com/VoidedKN0X/AuthCtrl/issues). Please report bugs and ideas with the [bug report and feature request forms](https://github.com/VoidedKN0X/AuthCtrl/issues/new/choose). Starring the repo helps too.
-
-Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
 
 ## The Ctrl series
 
