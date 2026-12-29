@@ -10,7 +10,7 @@ CHECKED_LINE
 
 ### Fixed
 - **"Forgot password?" no longer leaves automatic backup on for the next vault.** Before, the old settings could stay. If AuthCtrl was closed at the wrong moment, the next vault was then backed up into the old vault's folder, and the oldest backup there was deleted. Now automatic backup is turned off and the folder forgotten before the vault is deleted. If that can't be saved, nothing is deleted and AuthCtrl says so. Backups you already have are not touched.
-- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off.
+- With large text and the phone on its side, the words of a question can be scrolled. Before, their end was cut off. The question is also wider there. Long buttons no longer touch each other.
 
 ## v0.2.6 (2026-12-23)
 

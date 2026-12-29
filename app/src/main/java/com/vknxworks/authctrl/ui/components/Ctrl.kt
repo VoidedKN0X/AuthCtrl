@@ -1,4 +1,6 @@
 package com.vknxworks.authctrl.ui.components
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
@@ -424,9 +426,12 @@ fun CtrlAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             GuardWindow(guard)
-            confirmButton()
+            // Under each other when they don't fit beside each other. Material's own row lets a button of two lines touch the next.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
         },
-        dismissButton = dismissButton,
         title = title.takeUnless { low },
         text = if (text == null || !scrolls && !low) text else ({
             Column {
@@ -441,7 +446,9 @@ fun CtrlAlertDialog(
                 }
             }
         }),
-        modifier = Modifier.border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
+        modifier = (if (low) Modifier.padding(horizontal = 16.dp) else Modifier).border(1.dp, CtrlColors.Outline, CtrlShapes.Dialog),
+        // Wider on a low screen: more of the text is in sight, and a button's words stay together.
+        properties = DialogProperties(usePlatformDefaultWidth = !low),
         shape = CtrlShapes.Dialog,
         containerColor = CtrlColors.Surface,
         titleContentColor = CtrlColors.Text,
