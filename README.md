@@ -121,7 +121,7 @@ Found a security problem? Please don't open a public issue: [report it privately
 
 ## Not (yet) in AuthCtrl
 
-- **Widgets and Quick Settings tiles:** none, on purpose (every Ctrl app dropped them).
+- **Widgets and Quick Settings tiles:** none, on purpose.
 - **Autofill, cloud sync or anything online:** AuthCtrl has no internet permission and keeps it that way.
 - **Importers without test files:** Authy, Microsoft Authenticator, Duo, Battle.net, Steam, TOTP Authenticator, WinAuth, Authenticator Plus and app databases that need root aren't supported; password-protected Bitwarden exports and encrypted Ente Auth exports aren't either. Most apps can export to Aegis's format or to `otpauth://` links, which AuthCtrl reads.
 - From Aegis: multi-select actions (several accounts at once), the compact and tile list views, the panic trigger, and the PIN keyboard aren't in AuthCtrl.
