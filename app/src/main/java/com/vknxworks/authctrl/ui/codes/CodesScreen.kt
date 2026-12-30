@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,8 +33,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.outlined.Add
@@ -505,7 +508,7 @@ fun CodesScreen() {
             Text(e.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (e.issuer.isNotBlank() && e.name.isNotBlank()) Text(e.name, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = 24.dp))
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp)) {
                 GroupRow(stringResource(R.string.menu_copy), icon = Icons.Outlined.ContentCopy, onClick = { menuFor = null; copy(e) })
                 GroupRow(stringResource(R.string.menu_edit), icon = Icons.Outlined.Edit, onClick = { menuFor = null; nav.navigate(EditRoute(e.uuid)) })
                 GroupRow(
@@ -589,7 +592,8 @@ private fun Banner(text: String, icon: ImageVector, action: String, onAction: ()
             Spacer(Modifier.width(12.dp))
             Text(text, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text, modifier = Modifier.weight(1f))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        // Below each other when large text leaves no room side by side.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.banner_dismiss), color = CtrlColors.Muted) }
             TextButton(onClick = onAction) { Text(action, color = CtrlColors.AccentText) }
         }

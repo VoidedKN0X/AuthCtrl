@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FileOpen
@@ -121,7 +123,7 @@ fun AddSheet(onDismiss: () -> Unit) {
     val importFile = rememberFileImport()
     CtrlBottomSheet(onDismissRequest = onDismiss) {
         Text(stringResource(R.string.add_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-        Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             GroupRow(stringResource(R.string.add_scan), stringResource(R.string.add_scan_subtitle), icon = Icons.Outlined.QrCodeScanner, onClick = { scanning = true })
             GroupRow(stringResource(R.string.add_image), stringResource(R.string.add_image_subtitle), icon = Icons.Outlined.Image, onClick = { pickImage() })
             GroupRow(stringResource(R.string.add_manual), stringResource(R.string.add_manual_subtitle), icon = Icons.Outlined.Edit, onClick = {

@@ -14,6 +14,7 @@ import com.vknxworks.authctrl.core.B64
 import com.vknxworks.authctrl.core.EntryIcon
 import com.vknxworks.authctrl.core.EntryIcons
 import com.vknxworks.authctrl.core.IconPackFormat
+import com.vknxworks.authctrl.core.PlainSvg
 import com.vknxworks.authctrl.core.SvgSafety
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -68,7 +69,8 @@ object IconImages {
     }.getOrNull()
 
     private fun renderSvg(bytes: ByteArray): ImageBitmap? {
-        if (!SvgSafety.isSafe(bytes)) return null
+        // (Not enough on its own: a few kilobytes can be made so that drawing them never ends.)
+        if (!SvgSafety.isSafe(bytes) || !PlainSvg.isPlain(bytes)) return null
         val svg = SVG.getFromString(String(bytes, Charsets.UTF_8))
         if (svg.documentViewBox == null && svg.documentWidth > 0 && svg.documentHeight > 0) {
             svg.setDocumentViewBox(0f, 0f, svg.documentWidth, svg.documentHeight)
