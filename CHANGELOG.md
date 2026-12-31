@@ -15,6 +15,7 @@ Not checked on a phone yet.
 - Turning the phone while a new password is being saved no longer leaves you without knowing whether it was.
 - An export made at the moment of locking is whole, or it fails. It could be empty.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
+- With the phone on its side and the keyboard open, the word you type to search is in sight, on the Codes tab and in the list of account pictures. It stood behind the keyboard.
 
 ## v0.2.9 (2026-12-30)
 
