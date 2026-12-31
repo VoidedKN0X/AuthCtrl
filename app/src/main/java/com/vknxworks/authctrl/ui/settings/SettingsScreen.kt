@@ -1,6 +1,8 @@
 package com.vknxworks.authctrl.ui.settings
 
 import android.widget.Toast
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,11 +42,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -225,7 +229,12 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
                 PasswordField(next, { next = it; error = null }, stringResource(R.string.setup_password), enabled = !busy, imeAction = ImeAction.Next)
                 PasswordField(repeat, { repeat = it; error = null }, stringResource(R.string.setup_repeat), enabled = !busy, onDone = ::go)
                 Text(stringResource(R.string.set_change_password_note), style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted)
-                if (error != null) Text(error!!, color = CtrlColors.Error, style = MaterialTheme.typography.bodySmall)
+                error?.let {
+                    // With the phone on its side it stands below what is in sight: the question scrolls to it.
+                    val spot = remember { BringIntoViewRequester() }
+                    LaunchedEffect(it, LocalConfiguration.current.orientation) { spot.bringIntoView() }
+                    Text(it, Modifier.bringIntoViewRequester(spot), color = CtrlColors.Error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
