@@ -1,7 +1,9 @@
 package com.vknxworks.authctrl.data.vault
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.os.SystemClock
+import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -34,12 +36,19 @@ import javax.crypto.spec.GCMParameterSpec
  * - The password can't be recovered: without it (or the fingerprint) the vault can't be opened by anyone.
  * - Wrong passwords: after 5 tries a wait of 30 seconds, doubling up to 15 minutes; it survives restarts.
  *
- * Writes go to a temporary file first and replace the vault in one rename, so a crash can't leave half a file.
+ * Writes go to a temporary file first, which is opened again with the key, and replace the vault in one rename. So
+ * neither a crash nor a wrong key can leave a file that doesn't open.
+ *
+ * Locking ([close]) can come at any moment, also while something is being saved on another thread. So whoever uses the
+ * key works with a copy of their own ([withKey]), and a change is only saved while the vault is still open.
  */
-class VaultStore(context: Context) {
-    private val appContext = context.applicationContext
-    private val file = File(appContext.filesDir, FILE_NAME)
-    private val prefs = appContext.getSharedPreferences("vault_meta", Context.MODE_PRIVATE)
+class VaultStore internal constructor(private val file: File, private val prefs: SharedPreferences, private val bootCount: () -> Int) {
+    constructor(context: Context) : this(
+        File(context.applicationContext.filesDir, FILE_NAME),
+        context.applicationContext.getSharedPreferences("vault_meta", Context.MODE_PRIVATE),
+        { runCatching { Settings.Global.getInt(context.applicationContext.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(-1) },
+    )
+
     private val writeLock = Mutex()
 
     /** A vault has been made (the first-run setup is done). */
@@ -49,8 +58,12 @@ class VaultStore(context: Context) {
     private var _bio by mutableStateOf(prefs.getBoolean(K_BIO, false))
     val biometricEnabled: Boolean get() = _bio
 
+    /** For the key and what belongs to it: they are read and changed together, only under this lock. Never held for long. */
+    private val memory = Any()
     @Volatile private var masterKey: ByteArray? = null
-    @Volatile private var slots: List<AegisFormat.Slot> = emptyList()
+    private var slots: List<AegisFormat.Slot> = emptyList()
+    /** Another number after every opening and closing: whether the vault was open all the time. */
+    private var opening = 0
 
     private val _content = MutableStateFlow(VaultContent())
     /** The decrypted entries and groups; empty while locked. */
@@ -58,6 +71,28 @@ class VaultStore(context: Context) {
 
     /** The master key is in memory: the vault is open. */
     val isOpen: Boolean get() = masterKey != null
+
+    /** The vault as it was open at one moment. [key] is a copy that nobody else wipes. */
+    private class Opened(val key: ByteArray, val slots: List<AegisFormat.Slot>, val content: VaultContent, val opening: Int)
+
+    /** Runs [use] with a copy of the key and what belongs to it, and wipes the copy. Null when the vault is locked. */
+    private inline fun <T : Any> withKey(use: (Opened) -> T?): T? {
+        val opened = synchronized(memory) { masterKey?.let { Opened(it.copyOf(), slots, _content.value, opening) } } ?: return null
+        try {
+            return use(opened)
+        } finally {
+            opened.key.fill(0)
+        }
+    }
+
+    private fun isMasterKey(key: ByteArray): Boolean = synchronized(memory) { masterKey?.contentEquals(key) == true }
+
+    private fun opened(key: ByteArray, slots: List<AegisFormat.Slot>, content: VaultContent) = synchronized(memory) {
+        opening++
+        masterKey = key
+        this.slots = slots
+        _content.value = content
+    }
 
     /** Called after every saved change (the automatic backup listens). */
     var onSaved: () -> Unit = {}
@@ -72,11 +107,10 @@ class VaultStore(context: Context) {
         close()
         deleteKey()
         val key = AegisFormat.newMasterKey()
-        val slot = AegisFormat.passwordSlot(key, password)
-        slots = listOf(slot)
-        masterKey = key
-        _content.value = VaultContent()
-        writeFile(VaultContent())
+        val slots = listOf(AegisFormat.passwordSlot(key, password))
+        // In memory only once it's saved: until then nobody else knows this key.
+        replaceFile(write(VaultContent(), key, slots))
+        opened(key, slots, VaultContent())
         prefs.edit().clear().putBoolean(K_BIO, false).commit()
         _bio = false
         markPasswordUsed()
@@ -94,7 +128,7 @@ class VaultStore(context: Context) {
      * Opens the vault with [password] (slow on purpose; call it off the main thread). Every try is counted before
      * it's checked, so killing the app mid-check doesn't give a free try.
      */
-    fun unlockWithPassword(password: CharArray): Result {
+    suspend fun unlockWithPassword(password: CharArray): Result {
         if (lockoutRemaining() > 0) return Result.LockedOut
         val fails = failedAttempts + 1
         failedAttempts = fails
@@ -104,12 +138,25 @@ class VaultStore(context: Context) {
             startLockoutIfDue(fails)
             return Result.Wrong
         }
-        return open(vault, key).also {
-            if (it == Result.Ok) {
-                failedAttempts = 0
-                markPasswordUsed()
-            }
+        val result = open(vault, key).let { if (it == Result.Damaged && openWiped(vault, key)) Result.Ok else it }
+        if (result == Result.Ok) {
+            failedAttempts = 0
+            markPasswordUsed()
         }
+        return result
+    }
+
+    /**
+     * Up to 0.2.9, locking at the very moment of a save could wipe the key while the contents were being encrypted:
+     * they were saved under a key of zeros. [key] is the right one, from the password. Opens such a file, and saves it
+     * under the right key at once; when that fails, the next save or the next unlocking does it.
+     */
+    private suspend fun openWiped(vault: AegisFormat.VaultFile, key: ByteArray): Boolean = writeLock.withLock {
+        val content = runCatching { AegisFormat.decrypt(vault, ByteArray(key.size)) }.getOrNull() ?: return@withLock false
+        val slots = vault.slots.orEmpty()
+        runCatching { replaceFile(write(content, key, slots)) }
+        opened(key, slots, content)
+        true
     }
 
     /**
@@ -128,7 +175,7 @@ class VaultStore(context: Context) {
             startLockoutIfDue(fails)
             return false
         }
-        val same = masterKey?.contentEquals(key) == true
+        val same = isMasterKey(key)
         key.fill(0)
         if (same) {
             failedAttempts = 0
@@ -144,23 +191,24 @@ class VaultStore(context: Context) {
         if (fails >= MAX_TRIES) startLockout(lockoutMillis(fails))
     }
 
-    /** Replaces the password. The master key stays, so nothing else changes. Slow; off the main thread. */
+    /**
+     * Replaces the password. The master key stays, so nothing else changes. Slow; off the main thread. False, or an
+     * exception, when it wasn't saved, also because the vault was locked meanwhile: then the old password stays.
+     */
     suspend fun changePassword(newPassword: CharArray): Boolean = writeLock.withLock {
-        val key = masterKey ?: return@withLock false
-        val slot = AegisFormat.passwordSlot(key, newPassword)
-        slots = listOf(slot) + slots.filter { it.type != AegisFormat.SLOT_PASSWORD }
-        writeFile(_content.value)
-        markPasswordUsed()
-        true
+        withKey { now ->
+            val slot = AegisFormat.passwordSlot(now.key, newPassword)
+            save(now, now.content, listOf(slot) + now.slots.filter { it.type != AegisFormat.SLOT_PASSWORD })
+            markPasswordUsed()
+            true
+        } ?: false
     }
 
     private fun open(vault: AegisFormat.VaultFile, key: ByteArray): Result {
         val content = runCatching { AegisFormat.decrypt(vault, key) }.getOrNull() ?: return Result.Damaged
-        masterKey = key
-        slots = vault.slots.orEmpty()
-        _content.value = content
+        opened(key, vault.slots.orEmpty(), content)
         // A fingerprint slot whose Keystore key is gone can never open the vault again.
-        if (_bio && slots.none { it.type == AegisFormat.SLOT_BIOMETRIC }) setBio(false)
+        if (_bio && vault.slots.orEmpty().none { it.type == AegisFormat.SLOT_BIOMETRIC }) setBio(false)
         return Result.Ok
     }
 
@@ -207,26 +255,26 @@ class VaultStore(context: Context) {
 
     /** Adds the fingerprint slot with the cipher the prompt unlocked. */
     suspend fun finishBiometricEnrol(cipher: Cipher): Boolean = writeLock.withLock {
-        val key = masterKey ?: return@withLock false
-        runCatching {
-            val out = cipher.doFinal(key)
-            val slot = AegisFormat.Slot(
-                AegisFormat.SLOT_BIOMETRIC,
-                newUuid(),
-                out.copyOfRange(0, out.size - 16),
-                AegisFormat.Params(cipher.iv, out.copyOfRange(out.size - 16, out.size)),
-            )
-            slots = slots.filter { it.type != AegisFormat.SLOT_BIOMETRIC } + slot
-            writeFile(_content.value)
-            setBio(true)
-        }.isSuccess
+        withKey { now ->
+            runCatching {
+                val out = cipher.doFinal(now.key)
+                val slot = AegisFormat.Slot(
+                    AegisFormat.SLOT_BIOMETRIC,
+                    newUuid(),
+                    out.copyOfRange(0, out.size - 16),
+                    AegisFormat.Params(cipher.iv, out.copyOfRange(out.size - 16, out.size)),
+                )
+                save(now, now.content, now.slots.filter { it.type != AegisFormat.SLOT_BIOMETRIC } + slot)
+                setBio(true)
+            }.isSuccess
+        } ?: false
     }
 
     suspend fun disableBiometric() = writeLock.withLock {
         deleteKey()
-        if (masterKey != null && slots.any { it.type == AegisFormat.SLOT_BIOMETRIC }) {
-            slots = slots.filter { it.type != AegisFormat.SLOT_BIOMETRIC }
-            runCatching { writeFile(_content.value) }
+        withKey { now ->
+            val rest = now.slots.filter { it.type != AegisFormat.SLOT_BIOMETRIC }
+            if (rest.size < now.slots.size) runCatching { save(now, now.content, rest) }
         }
         setBio(false)
     }
@@ -266,62 +314,89 @@ class VaultStore(context: Context) {
 
     /** Checks a biometric match for showing secrets: the unlocked cipher must open the same master key. */
     fun checkBiometric(cipher: Cipher): Boolean {
-        val slot = slots.firstOrNull { it.type == AegisFormat.SLOT_BIOMETRIC } ?: return false
+        val slot = synchronized(memory) { slots }.firstOrNull { it.type == AegisFormat.SLOT_BIOMETRIC } ?: return false
         val key = runCatching { cipher.doFinal(slot.key + slot.keyParams.tag) }.getOrNull() ?: return false
-        val same = masterKey?.contentEquals(key) == true
+        val same = isMasterKey(key)
         key.fill(0)
         return same
     }
 
     // ---------------------------------------------------------------- contents
 
-    /** Changes the entries and saves them encrypted. Throws if the vault is locked or the file can't be written. */
+    /**
+     * Changes the entries and saves them encrypted. Throws when that wasn't done: the vault is locked, also if only
+     * since a moment ago, or the file can't be written.
+     */
     suspend fun update(transform: (VaultContent) -> VaultContent) {
         writeLock.withLock {
-            if (masterKey == null) throw IllegalStateException("The vault is locked")
-            val next = transform(_content.value)
-            writeFile(next)
-            _content.value = next
+            withKey { now -> save(now, transform(now.content), now.slots) } ?: throw IllegalStateException("The vault is locked")
         }
         onSaved()
     }
 
     /** The vault as an encrypted Aegis file (password slots only), for backups and exports. */
-    fun exportEncrypted(): String? {
-        val key = masterKey ?: return null
-        val passwordSlots = slots.filter { it.type == AegisFormat.SLOT_PASSWORD }
-        if (passwordSlots.isEmpty()) return null
-        return AegisFormat.encrypt(_content.value, key, passwordSlots).write()
+    fun exportEncrypted(): String? = withKey { now ->
+        val passwordSlots = now.slots.filter { it.type == AegisFormat.SLOT_PASSWORD }
+        if (passwordSlots.isEmpty()) null else AegisFormat.encrypt(now.content, now.key, passwordSlots).write()
     }
 
     /**
      * Whether [text] (a backup just written, read back) is an encrypted Aegis file with a password slot whose
      * contents open with the current master key.
      */
-    fun verifyBackup(text: String): Boolean {
-        val key = masterKey ?: return false
-        return runCatching {
+    fun verifyBackup(text: String): Boolean = withKey { now ->
+        runCatching {
             val f = AegisFormat.parseFile(text)
-            if (!f.encrypted || f.slots.orEmpty().none { it.type == AegisFormat.SLOT_PASSWORD }) return false
-            AegisFormat.decrypt(f, key)
-            true
+            val hasPassword = f.encrypted && f.slots.orEmpty().any { it.type == AegisFormat.SLOT_PASSWORD }
+            if (hasPassword) AegisFormat.decrypt(f, now.key)
+            hasPassword
         }.getOrDefault(false)
-    }
+    } ?: false
+
+    /** The contents, or null while locked: never the empty list that locking leaves. */
+    private fun contentIfOpen(): VaultContent? = synchronized(memory) { if (masterKey == null) null else _content.value }
 
     /** The vault as a plain (unencrypted) Aegis file. */
-    fun exportPlain(): String? = if (masterKey == null) null else AegisFormat.plain(_content.value).write()
+    fun exportPlain(): String? = contentIfOpen()?.let { AegisFormat.plain(it).write() }
 
     /** One otpauth:// link per line. */
-    fun exportUris(): String? = if (masterKey == null) null else UriListExport.write(_content.value)
+    fun exportUris(): String? = contentIfOpen()?.let(UriListExport::write)
 
-    private fun writeFile(content: VaultContent) {
-        val key = masterKey ?: throw IllegalStateException("The vault is locked")
+    /**
+     * Saves what [now] became, and only then has it in memory too. Throws when the vault was locked since [now] was
+     * taken: then nothing is saved.
+     */
+    private fun save(now: Opened, content: VaultContent, slots: List<AegisFormat.Slot>) {
+        val tmp = write(content, now.key, slots)
+        synchronized(memory) {
+            if (opening != now.opening) {
+                tmp.delete()
+                throw IllegalStateException("The vault was locked meanwhile")
+            }
+            replaceFile(tmp)
+            this.slots = slots
+            _content.value = content
+        }
+    }
+
+    /** Writes the new file beside the vault and opens it again from its bytes. */
+    private fun write(content: VaultContent, key: ByteArray, slots: List<AegisFormat.Slot>): File {
         val text = AegisFormat.encrypt(content, key, slots).write()
         val tmp = File(file.parentFile, "$FILE_NAME.tmp")
-        tmp.outputStream().use { out ->
-            out.write(text.toByteArray(Charsets.UTF_8))
-            out.fd.sync()
+        try {
+            tmp.outputStream().use { out ->
+                out.write(text.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            AegisFormat.decrypt(AegisFormat.parseFile(tmp.readText(Charsets.UTF_8)), key)
+        } catch (e: Exception) {
+            tmp.delete()
+            throw java.io.IOException("Couldn't save the vault", e)
         }
+        return tmp
+    }
+
+    private fun replaceFile(tmp: File) {
         if (!tmp.renameTo(file)) {
             tmp.delete()
             throw java.io.IOException("Couldn't save the vault")
@@ -333,7 +408,8 @@ class VaultStore(context: Context) {
         runCatching { AegisFormat.parseFile(file.readText(Charsets.UTF_8)) }.getOrNull()
 
     /** Wipes the master key and the decrypted entries from memory: the app is locked. */
-    fun close() {
+    fun close() = synchronized(memory) {
+        opening++
         masterKey?.fill(0)
         masterKey = null
         _content.value = VaultContent()
@@ -342,7 +418,7 @@ class VaultStore(context: Context) {
     /** "Forgot password": deletes the vault, its keys and everything about it. There is no way back. */
     suspend fun wipe() = writeLock.withLock {
         close()
-        slots = emptyList()
+        synchronized(memory) { slots = emptyList() }
         deleteKey()
         file.delete()
         File(file.parentFile, "$FILE_NAME.tmp").delete()
@@ -385,9 +461,6 @@ class VaultStore(context: Context) {
 
     private fun keyStore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
     private fun deleteKey() { runCatching { keyStore().deleteEntry(BIO_ALIAS) } }
-
-    private fun bootCount(): Int =
-        runCatching { android.provider.Settings.Global.getInt(appContext.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
 
     companion object {
         const val FILE_NAME = "vault.json"
