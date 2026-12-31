@@ -4,6 +4,16 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.10 (2026-12-31)
+
+Not checked on a phone yet.
+
+### Fixed
+- **Locking at the very moment AuthCtrl saves can no longer make the vault impossible to open.** Locking wipes the key from memory. If that happened while the entries were just being encrypted, they were saved under a wiped key, and then the right password no longer opened the vault. That moment is very short. It was found by reading the code, and shown in a test that saves and locks at the same time. Now every save uses its own copy of the key, and the new file is opened again before it takes the place of the old one.
+- If this has happened to your vault, install this version over the old one and don't uninstall AuthCtrl: your password opens the vault again, with all accounts.
+- When AuthCtrl locks before a change is saved, nothing of that change is saved. That also goes for a new password: the old one stays.
+- An export made at the moment of locking is whole, or it fails. It could be empty.
+
 ## v0.2.9 (2026-12-30)
 
 Checked before this release was published, with made-up accounts, without a crash of this version. **On a Samsung Galaxy S9, with a test copy shrunk like the released one:** updated from 0.2.8 with six accounts: a wrong password was refused, the right one opened the vault and the codes were right, also after AuthCtrl had been ended. A backup made to do harm closed 0.2.8, right after the import and again at the next start; this version installed over it opened the vault, with all 14 accounts and their right codes, and importing such a backup in this version didn't close it. With eight accounts whose drawings are heavy, the codes stayed right and the phone wasn't kept busy. An account with a picture was imported, an icon pack was added, pictures were given to all accounts, and an export was written and imported into a new vault with another password. **On an Android emulator, with a test copy shrunk like the released one:** updated from 0.2.8 with fingerprint unlock on, with a made-up finger: a finger nobody had saved was refused, the right one opened the vault, and so did the password. **On an Android emulator, with a test build that isn't shrunk:** the pages, lists and questions the test could open, with the largest text, in German upright and on its side and in French upright; an account's menu down to "Delete"; and a picture chosen from an icon pack, searched and scrolled to the last one. **Not tried:** a real finger, and an update on other phones than these.
