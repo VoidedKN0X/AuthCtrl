@@ -6,13 +6,22 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.2.10 (2026-12-31)
 
-Not checked on a phone yet.
+Checked before this release was published, with made-up accounts, without a crash of AuthCtrl.
+
+On a Samsung Galaxy S9, with a build shrunk like the released one: the update from 0.2.9, where both accounts were kept and showed the right codes; a wrong password refused; a new password, and the fingerprint after it; a vault as 0.2.9 could leave it, saved under a wiped key, that 0.2.9 could no longer open and this version opened with the password and with the fingerprint; and AuthCtrl locking while a new password was being saved, in a copy that saves slowly on purpose: the old password still opened the vault, and the lock screen said so.
+
+On an Android emulator: the lock screen with that sentence and "Wrong password" in German and French with text twice as large, upright and on its side with the keyboard open; the phone turned while a new password was being saved; the search on the Codes tab and in the list of account pictures; every field of an account and the settings after a new start; an encrypted Aegis file imported; and exports with and without a password, the first also opened outside the app.
+
+For the fingerprint a stand-in was used, not a real finger.
+
+**Not tried:** a real fingerprint, scanning a QR code with the camera, a phone whose storage is full, and a tablet or an unfolded phone.
 
 ### Fixed
 - **Locking at the very moment AuthCtrl saves can no longer make the vault impossible to open.** Locking wipes the key from memory. If that happened while the entries were just being encrypted, they were saved under a wiped key, and then the right password no longer opened the vault. That moment is very short. It was found by reading the code, and shown in a test that saves and locks at the same time. Now every save uses its own copy of the key, and the new file is opened again before it takes the place of the old one.
 - If this has happened to your vault, install this version over the old one and don't uninstall AuthCtrl: your password or your fingerprint opens the vault again, with all accounts.
 - When AuthCtrl locks before a change is saved, nothing of that change is saved. That also goes for a new password: the old one stays. The lock screen then says which of the two counts.
 - Turning the phone while a new password is being saved no longer leaves you without knowing whether it was.
+- With the phone on its side, the question for a new password scrolls to its message, such as "Wrong password". It stood below what was in sight.
 - An export made at the moment of locking is whole, or it fails. It could be empty.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
 - With the phone on its side and the keyboard open, the word you type to search is in sight, on the Codes tab and in the list of account pictures. It stood behind the keyboard.
