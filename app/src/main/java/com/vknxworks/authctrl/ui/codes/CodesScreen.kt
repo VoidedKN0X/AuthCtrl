@@ -131,6 +131,7 @@ import com.vknxworks.authctrl.ui.components.GroupRow
 import com.vknxworks.authctrl.ui.components.LocalBottomClearance
 import com.vknxworks.authctrl.ui.components.MessageView
 import com.vknxworks.authctrl.ui.components.TabTitle
+import com.vknxworks.authctrl.ui.components.keyboardOnItsSide
 import com.vknxworks.authctrl.ui.icons.IconImages
 import com.vknxworks.authctrl.ui.lock.findActivity
 import com.vknxworks.authctrl.ui.nav.EditRoute
@@ -324,10 +325,11 @@ fun CodesScreen() {
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        TabTitle(
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        // What its buttons open stands outside the title.
+        if (!(searching && !reorder && keyboardOnItsSide())) TabTitle(
             stringResource(R.string.codes_title),
-            modifier = Modifier.statusBarsPadding().secretTaps { egg.fire(eggText, EggKind.Matrix) },
+            modifier = Modifier.secretTaps { egg.fire(eggText, EggKind.Matrix) },
             trailing = {
                 if (reorder) {
                     CtrlSquareButton(Icons.Outlined.Check, stringResource(R.string.reorder_done), onClick = {
