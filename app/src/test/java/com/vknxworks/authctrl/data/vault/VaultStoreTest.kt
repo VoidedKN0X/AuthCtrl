@@ -141,7 +141,7 @@ class VaultStoreTest {
         assertEquals(listOf("a", "b"), found())
     }
 
-    /** One thread saves, another locks, a thousand times, each time at another moment. */
+    /** One thread saves, another locks, at least a thousand times, each time at another moment. A slow computer may need longer to see both ends often enough. */
     @Test
     fun aThousandChangesWithLockingAtTheSameTime() = runBlocking {
         val s = made("0")
@@ -155,11 +155,14 @@ class VaultStoreTest {
         var last = "0"
         var saved = 0
         var refused = 0
-        for (round in 1..1000) {
+        var round = 0
+        val end = System.nanoTime() + 60_000_000_000
+        while (round < 1000 || (saved <= 50 || refused <= 50) && System.nanoTime() < end) {
+            round++
             val go = java.util.concurrent.CountDownLatch(1)
             val locking = Thread {
                 go.await()
-                val until = System.nanoTime() + takes * (round % 100) / 80
+                val until = System.nanoTime() + takes * (round % 100) / (if (round <= 1000) 80 else 20)
                 while (System.nanoTime() < until) Unit
                 s.close()
             }.apply { start() }
