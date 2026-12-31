@@ -10,8 +10,9 @@ Not checked on a phone yet.
 
 ### Fixed
 - **Locking at the very moment AuthCtrl saves can no longer make the vault impossible to open.** Locking wipes the key from memory. If that happened while the entries were just being encrypted, they were saved under a wiped key, and then the right password no longer opened the vault. That moment is very short. It was found by reading the code, and shown in a test that saves and locks at the same time. Now every save uses its own copy of the key, and the new file is opened again before it takes the place of the old one.
-- If this has happened to your vault, install this version over the old one and don't uninstall AuthCtrl: your password opens the vault again, with all accounts.
-- When AuthCtrl locks before a change is saved, nothing of that change is saved. That also goes for a new password: the old one stays.
+- If this has happened to your vault, install this version over the old one and don't uninstall AuthCtrl: your password or your fingerprint opens the vault again, with all accounts.
+- When AuthCtrl locks before a change is saved, nothing of that change is saved. That also goes for a new password: the old one stays. The lock screen then says which of the two counts.
+- Turning the phone while a new password is being saved no longer leaves you without knowing whether it was.
 - An export made at the moment of locking is whole, or it fails. It could be empty.
 
 ## v0.2.9 (2026-12-30)
