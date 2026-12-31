@@ -14,6 +14,7 @@ Not checked on a phone yet.
 - When AuthCtrl locks before a change is saved, nothing of that change is saved. That also goes for a new password: the old one stays. The lock screen then says which of the two counts.
 - Turning the phone while a new password is being saved no longer leaves you without knowing whether it was.
 - An export made at the moment of locking is whole, or it fails. It could be empty.
+- With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
 
 ## v0.2.9 (2026-12-30)
 
