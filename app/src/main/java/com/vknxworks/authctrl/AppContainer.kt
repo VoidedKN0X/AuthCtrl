@@ -1,6 +1,7 @@
 package com.vknxworks.authctrl
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,6 +55,38 @@ class AppContainer(val context: Context) {
     /** One scanned entry being checked on the edit screen before it's saved. Cleared when locking. */
     var draft by mutableStateOf<Entry?>(null)
 
+    /** What became of a new password when AuthCtrl locked meanwhile, for the lock page: until the vault is open again. */
+    var passwordNote by mutableStateOf<Int?>(null)
+        private set
+
+    enum class PasswordChange { Saved, WrongPassword, NotSaved }
+
+    /**
+     * Checks [old] and saves [new], and wipes both. It goes on when the page that asked for it closes: then someone still
+     * has to know which password counts. [onResult] is called on the main thread, unless AuthCtrl locked meanwhile.
+     */
+    fun changePassword(old: CharArray, new: CharArray, onResult: (PasswordChange) -> Unit) {
+        val locks = AppLock.lockCount
+        appScope.launch(Dispatchers.Main) {
+            val result = try {
+                withContext(Dispatchers.Default) {
+                    when {
+                        !vault.checkPassword(old) -> PasswordChange.WrongPassword
+                        runCatching { vault.changePassword(new) }.getOrDefault(false) -> PasswordChange.Saved
+                        else -> PasswordChange.NotSaved
+                    }
+                }
+            } finally {
+                old.fill(' ')
+                new.fill(' ')
+            }
+            if (result == PasswordChange.Saved) backups.onVaultSaved()
+            if (AppLock.lockCount == locks) return@launch onResult(result)
+            val note = if (result == PasswordChange.Saved) R.string.set_password_saved_locked else R.string.set_password_kept_locked
+            if (AppLock.unlocked) Toast.makeText(context, context.getString(note), Toast.LENGTH_LONG).show() else passwordNote = note
+        }
+    }
+
     init {
         vault.onSaved = { backups.onVaultSaved() }
         AppLock.onLocked = { onLocked() }
@@ -69,6 +102,7 @@ class AppContainer(val context: Context) {
 
     fun onUnlocked() {
         AppLock.markUnlocked()
+        passwordNote = null
         backups.onUnlocked()
     }
 

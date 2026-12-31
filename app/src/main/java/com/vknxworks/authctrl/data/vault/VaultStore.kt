@@ -138,17 +138,20 @@ class VaultStore internal constructor(private val file: File, private val prefs:
             startLockoutIfDue(fails)
             return Result.Wrong
         }
-        val result = open(vault, key).let { if (it == Result.Damaged && openWiped(vault, key)) Result.Ok else it }
-        if (result == Result.Ok) {
-            failedAttempts = 0
-            markPasswordUsed()
+        return openOrRepair(vault, key).also {
+            if (it == Result.Ok) {
+                failedAttempts = 0
+                markPasswordUsed()
+            }
         }
-        return result
     }
+
+    private suspend fun openOrRepair(vault: AegisFormat.VaultFile, key: ByteArray): Result =
+        open(vault, key).let { if (it == Result.Damaged && openWiped(vault, key)) Result.Ok else it }
 
     /**
      * Up to 0.2.9, locking at the very moment of a save could wipe the key while the contents were being encrypted:
-     * they were saved under a key of zeros. [key] is the right one, from the password. Opens such a file, and saves it
+     * they were saved under a key of zeros. [key] is the right one, from a slot. Opens such a file, and saves it
      * under the right key at once; when that fails, the next save or the next unlocking does it.
      */
     private suspend fun openWiped(vault: AegisFormat.VaultFile, key: ByteArray): Boolean = writeLock.withLock {
@@ -304,12 +307,12 @@ class VaultStore internal constructor(private val file: File, private val prefs:
     }
 
     /** Opens the vault with the cipher a strong biometric match unlocked. A faked "success" can't do this. */
-    fun unlockWithBiometric(cipher: Cipher): Result {
+    suspend fun unlockWithBiometric(cipher: Cipher): Result {
         val vault = readFile() ?: return Result.Damaged
         val slot = vault.slots?.firstOrNull { it.type == AegisFormat.SLOT_BIOMETRIC } ?: return Result.Wrong
         val key = runCatching { cipher.doFinal(slot.key + slot.keyParams.tag) }.getOrNull() ?: return Result.Wrong
         if (key.size != 32) return Result.Wrong
-        return open(vault, key).also { if (it == Result.Ok) failedAttempts = 0 }
+        return openOrRepair(vault, key).also { if (it == Result.Ok) failedAttempts = 0 }
     }
 
     /** Checks a biometric match for showing secrets: the unlocked cipher must open the same master key. */

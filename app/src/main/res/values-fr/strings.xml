@@ -246,6 +246,8 @@
     <string name="set_change_password_note">Les sauvegardes déjà faites gardent l\'ancien mot de passe.</string>
     <string name="set_current_password">Mot de passe actuel</string>
     <string name="set_password_changed">Mot de passe modifié</string>
+    <string name="set_password_kept_locked">Votre mot de passe n\'a pas été modifié : AuthCtrl s\'est verrouillé avant l\'enregistrement. L\'ancien fonctionne toujours.</string>
+    <string name="set_password_saved_locked">Votre nouveau mot de passe est enregistré. Utilisez-le désormais.</string>
     <string name="set_lock_screen_off">Verrouiller quand l\'écran s\'éteint</string>
     <string name="set_lock_screen_off_subtitle">Quel que soit le délai ci-dessus</string>
     <string name="set_reminder">Demander le mot de passe</string>

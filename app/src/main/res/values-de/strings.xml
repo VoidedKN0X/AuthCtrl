@@ -246,6 +246,8 @@
     <string name="set_change_password_note">Ältere Backups behalten das alte Passwort.</string>
     <string name="set_current_password">Aktuelles Passwort</string>
     <string name="set_password_changed">Passwort geändert</string>
+    <string name="set_password_kept_locked">Dein Passwort wurde nicht geändert: AuthCtrl hat gesperrt, bevor es gespeichert war. Dein altes Passwort gilt weiter.</string>
+    <string name="set_password_saved_locked">Dein neues Passwort ist gespeichert. Verwende es ab jetzt.</string>
     <string name="set_lock_screen_off">Sperren, wenn der Bildschirm ausgeht</string>
     <string name="set_lock_screen_off_subtitle">Unabhängig von der Zeit oben</string>
     <string name="set_reminder">Nach dem Passwort fragen</string>

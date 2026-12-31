@@ -258,6 +258,8 @@
     <string name="set_change_password_note">Backups made before keep the old password.</string>
     <string name="set_current_password">Current password</string>
     <string name="set_password_changed">Password changed</string>
+    <string name="set_password_kept_locked">Your password wasn\'t changed: AuthCtrl locked before it was saved. Your old password still works.</string>
+    <string name="set_password_saved_locked">Your new password is saved. Use it from now on.</string>
     <string name="set_lock_screen_off">Lock when the screen turns off</string>
     <string name="set_lock_screen_off_subtitle">Whatever the time set above</string>
     <string name="set_reminder">Ask for the password</string>

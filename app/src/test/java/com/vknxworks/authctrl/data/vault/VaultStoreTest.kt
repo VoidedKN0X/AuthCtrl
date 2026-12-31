@@ -186,7 +186,7 @@ class VaultStoreTest {
         s.update { with(*Array(400) { "group number $it" }) }
         val backup = checkNotNull(s.exportEncrypted())
         repeat(1000) { round ->
-            val locking = Thread { val until = System.nanoTime() + round * 1_000L; while (System.nanoTime() < until) Unit; s.close() }.apply { start() }
+            val locking = Thread { val until = System.nanoTime() + round * 1_000L; while (System.nanoTime() < until) Thread.onSpinWait(); s.close() }.apply { start() }
             val locked = s.exportEncrypted()
             val plain = s.exportPlain()
             locking.join()
@@ -212,6 +212,14 @@ class VaultStoreTest {
         assertEquals(2, AegisFormat.decrypt(now, checkNotNull(AegisFormat.unlockWithPassword(now, password))).groups.size)
         assertTrue(runCatching { AegisFormat.decrypt(now, ByteArray(32)) }.isFailure)
         again.add("c")
+        assertEquals(listOf("a", "b", "c"), found())
+        // The fingerprint gives the right key as well.
+        assertTrue(again.finishBiometricEnrol(cipher(Cipher.ENCRYPT_MODE, ByteArray(12))))
+        file.writeText(AegisFormat.encrypt(again.content.value, ByteArray(32), AegisFormat.parseFile(file.readText()).slots!!).write())
+        val finger = store()
+        assertEquals(VaultStore.Result.Ok, finger.unlockWithBiometric(cipher(Cipher.DECRYPT_MODE, ByteArray(12))))
+        assertEquals(listOf("a", "b", "c"), finger.names)
+        assertTrue(runCatching { AegisFormat.decrypt(AegisFormat.parseFile(file.readText()), ByteArray(32)) }.isFailure)
         assertEquals(listOf("a", "b", "c"), found())
     }
 

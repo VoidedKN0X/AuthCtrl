@@ -380,6 +380,8 @@ private fun LockScreen() {
         },
         isError = lockout > 0 || message != null,
     ) {
+        // Beside the message above, which may say "Wrong password" at the same time.
+        c.passwordNote?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text, textAlign = TextAlign.Center) }
         PasswordField(password, { password = it; message = null }, stringResource(R.string.lock_password), enabled = !checking && lockout == 0L, onDone = ::submit)
         if (checking) {
             CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp, color = CtrlColors.AccentText)

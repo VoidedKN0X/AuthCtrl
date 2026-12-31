@@ -246,6 +246,8 @@
     <string name="set_change_password_note">Eerdere back-ups houden het oude wachtwoord.</string>
     <string name="set_current_password">Huidig wachtwoord</string>
     <string name="set_password_changed">Wachtwoord gewijzigd</string>
+    <string name="set_password_kept_locked">Je wachtwoord is niet gewijzigd: AuthCtrl vergrendelde voordat het bewaard was. Je oude wachtwoord werkt nog.</string>
+    <string name="set_password_saved_locked">Je nieuwe wachtwoord is bewaard. Gebruik het vanaf nu.</string>
     <string name="set_lock_screen_off">Vergrendelen als het scherm uitgaat</string>
     <string name="set_lock_screen_off_subtitle">Los van de tijd hierboven</string>
     <string name="set_reminder">Om het wachtwoord vragen</string>

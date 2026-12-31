@@ -39,10 +39,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vknxworks.authctrl.AppContainer
 import com.vknxworks.authctrl.R
 import com.vknxworks.authctrl.container
 import com.vknxworks.authctrl.data.settings.AppSettings
@@ -70,9 +71,7 @@ import com.vknxworks.authctrl.ui.lock.PasswordField
 import com.vknxworks.authctrl.ui.lock.enrolBiometric
 import com.vknxworks.authctrl.ui.theme.CtrlColors
 import com.vknxworks.authctrl.ui.theme.PulseAccent
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Settings, opened from the You page (tap the profile picture), in the Ctrl series order: appearance, the
@@ -182,7 +181,8 @@ private fun SecurityGroup(settings: AppSettings, set: ((AppSettings) -> AppSetti
 private fun ChangePasswordDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val c = context.container
-    val scope = rememberCoroutineScope()
+    var showing by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { showing = false } }
     var current by remember { mutableStateOf("") }
     var next by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
@@ -198,25 +198,20 @@ private fun ChangePasswordDialog(onDismiss: () -> Unit) {
         busy = true
         val old = current.toCharArray()
         val new = next.toCharArray()
-        scope.launch {
-            val ok = withContext(Dispatchers.Default) { c.vault.checkPassword(old) }
-            old.fill(' ')
-            if (!ok) {
-                busy = false
-                val wait = c.vault.lockoutRemaining()
-                error = if (wait > 0) context.getString(R.string.lock_too_many, ((wait + 999) / 1000).toInt()) else context.getString(R.string.lock_wrong_password)
-                return@launch
-            }
-            val saved = withContext(Dispatchers.Default) { runCatching { c.vault.changePassword(new) }.getOrDefault(false) }
-            new.fill(' ')
+        c.changePassword(old, new) { result ->
             busy = false
-            if (saved) {
-                Toast.makeText(context, context.getString(R.string.set_password_changed), Toast.LENGTH_LONG).show()
-                c.backups.onVaultSaved()
-                onDismiss()
-            } else {
-                error = context.getString(R.string.save_failed)
+            val problem = when (result) {
+                AppContainer.PasswordChange.Saved -> null
+                AppContainer.PasswordChange.WrongPassword -> {
+                    val wait = c.vault.lockoutRemaining()
+                    if (wait > 0) context.getString(R.string.lock_too_many, ((wait + 999) / 1000).toInt()) else context.getString(R.string.lock_wrong_password)
+                }
+                AppContainer.PasswordChange.NotSaved -> context.getString(R.string.save_failed)
             }
+            error = problem
+            // The dialog may be gone by now, after turning the phone for example.
+            if (problem == null || !showing) Toast.makeText(context.applicationContext, problem ?: context.getString(R.string.set_password_changed), Toast.LENGTH_LONG).show()
+            if (problem == null && showing) onDismiss()
         }
     }
 
