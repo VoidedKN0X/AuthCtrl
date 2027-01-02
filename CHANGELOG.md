@@ -4,6 +4,13 @@ What changed in each AuthCtrl release. Every release on the [Releases page](http
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.2.11 (2027-01-01)
+
+Checked before this release was published, without any accounts in the app, with builds that can't use the network and are shrunk like the released one, and without a crash. **On a Samsung Galaxy S9:** updated from 0.2.10, where a wrong password was refused and the right one opened the vault. Also there: the list for clearing copied codes, in six text sizes on its side and in three upright: opened, an entry tapped, scrolled to its last line and closed with Back. Not tried: real accounts and a real fingerprint.
+
+### Fixed
+- **A panel that fills almost the whole screen reacts to taps.** In two of the Ctrl apps, such a panel took no tap and didn't close with Back, with the phone on its side or with large text. AuthCtrl has the same kind of panel; a narrow strip above it stays free now.
+
 ## v0.2.10 (2026-12-31)
 
 Checked before this release was published, with made-up accounts, without a crash of AuthCtrl.
